@@ -1925,6 +1925,9 @@
    "scheme": "Clendar",
    "device": "iphone",
    "tier": 2,
+   "prep": [
+    "run:pod install"
+   ],
    "frameworks": [
     "ClockKit",
     "Combine",

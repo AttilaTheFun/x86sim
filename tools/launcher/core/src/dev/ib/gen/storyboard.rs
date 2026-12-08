@@ -1,6 +1,6 @@
 //! Storyboards: a nib per top-level controller (containers hold their children), a nib per controller view, and the
 //! .storyboardc's Info.plist
-use super::{gen_refuse, view, Conn, Val, G, NO, R};
+use super::{gen_refuse, view, Conn, Val, G, R};
 use crate::dev::ib::{keyorder, Ctx, Fail};
 use crate::dev::xmltree::El;
 use std::collections::HashMap;
@@ -31,8 +31,9 @@ const DEVICES: [(&str, (f64, f64)); 22] = [
     ("appleTV", (1920.0, 1080.0)),
 ];
 
-/// Controller elements and the UIKit class each archives as
-const CONTROLLERS: [(&str, &str); 8] = [
+/// Controller elements and the UIKit class each archives as (a storyboard reference: a stand-in for a controller of
+/// another storyboard, or of this one by its identifier, named as a plain view controller would be)
+const CONTROLLERS: [(&str, &str); 9] = [
     ("viewController", "UIViewController"),
     ("tableViewController", "UITableViewController"),
     ("collectionViewController", "UICollectionViewController"),
@@ -41,6 +42,7 @@ const CONTROLLERS: [(&str, &str); 8] = [
     ("splitViewController", "UISplitViewController"),
     ("pageViewController", "UIPageViewController"),
     ("avPlayerViewController", "AVPlayerViewController"),
+    ("viewControllerPlaceholder", "UIViewController"),
 ];
 
 fn base_class(tag: &str) -> Option<&'static str> {
@@ -67,6 +69,12 @@ impl<'a> Board<'a> {
             Some(s) => s.to_string(),
             None => format!("{}-{}", base_class(&vc.tag).unwrap_or("UIViewController"), vc.get("id").unwrap_or("")),
         }
+    }
+
+    /// Whether a controller has a nib of its own: top-level ones, and contained ones with a storyboard identifier
+    fn own_nib(&self, vc: &El) -> bool {
+        let id = vc.get("id").unwrap_or("");
+        self.top(id) == id || vc.get("storyboardIdentifier").is_some_and(|s| !s.is_empty())
     }
 
     /// The top-level controller that holds `id` (itself when it is no child)
@@ -102,7 +110,7 @@ pub fn compile(ctx: &Ctx, doc: &El, path: &str, dir: &str) -> R<String> {
     for sc in &scenes {
         let objs: Vec<&El> = sc.find("objects").map(|o| o.kids.iter().collect()).unwrap_or_default();
         if let Some(vc) = objs.iter().find(|o| base_class(&o.tag).is_some()) {
-            let ex: Vec<&El> = objs.iter().filter(|o| o.tag != "placeholder" && base_class(&o.tag).is_none()).copied().collect();
+            let ex: Vec<&El> = objs.iter().filter(|o| !matches!(o.tag.as_str(), "placeholder" | "exit") && base_class(&o.tag).is_none()).copied().collect();
             board.extras.insert(vc.get("id").unwrap_or(""), ex);
         }
         for o in objs {
@@ -130,13 +138,12 @@ pub fn compile(ctx: &Ctx, doc: &El, path: &str, dir: &str) -> R<String> {
         let Some(vc) = objs.kids.iter().find(|o| base_class(&o.tag).is_some()) else {
             gen_refuse!("{path}: a scene without a view controller isn't something x86Sim's ibtool compiles yet")
         };
-        let id = vc.get("id").unwrap_or("");
-        let top = board.top(id);
-        if top == id {
-            let ident = board.ident(vc);
+        // a top-level controller's nib; a container's child with an identifier of its own gets one too (as well as its
+        // place in the container's nib), so it can be instantiated by that identifier
+        if board.own_nib(vc) {
             let (bytes, g) = controller_nib(ctx, &board, vc, path)?;
             checked.push(g);
-            nibs.push((ident, bytes));
+            nibs.push((board.ident(vc), bytes));
         }
         // every controller with a view gets a view nib; a navigation or tab controller's bar is in its own nib
         if let Some(vn) = view_nib_name(vc) {
@@ -160,14 +167,19 @@ pub fn compile(ctx: &Ctx, doc: &El, path: &str, dir: &str) -> R<String> {
         all.skip(sc, &["sceneID"]);
         if let Some(o) = sc.find("objects") {
             all.take(o);
-            // first responders and exits: nothing to archive outside a view nib
+            // first responders and exits: nothing to archive outside a view nib (an unwind segue's template names no
+            // destination)
             for ph in o.kids.iter().filter(|k| k.tag == "placeholder") {
                 all.take(ph);
                 all.skip(ph, &["placeholderIdentifier", "customClass"]);
             }
+            for ex in o.kids.iter().filter(|k| k.tag == "exit") {
+                all.take(ex);
+                all.skip(ex, &["id", "userLabel", "sceneMemberID"]);
+            }
         }
     }
-    all.check(doc, &|e| matches!(e.tag.as_str(), "device" | "dependencies" | "resources" | "accessibilityOverrides"))?;
+    all.check(doc, &|e| matches!(e.tag.as_str(), "device" | "dependencies" | "resources" | "accessibilityOverrides" | "inferredMetricsTieBreakers"))?;
     // write (over anything the byte-identical compiler left before it refused)
     let _ = std::fs::remove_dir_all(&sbc);
     std::fs::create_dir_all(&sbc).map_err(|e| Fail::Crash(super::super::oserror(&e, &sbc.to_string_lossy())))?;
@@ -177,22 +189,26 @@ pub fn compile(ctx: &Ctx, doc: &El, path: &str, dir: &str) -> R<String> {
     }
     let entry = doc.get("initialViewController").filter(|e| !e.is_empty()).and_then(|e| board.vcs.get(e)).map(|vc| board.ident(vc));
     let alias = doc.get("initialViewController").and_then(|e| board.vcs.get(e)).is_some_and(|vc| vc.has("storyboardIdentifier"));
-    let order = keyorder::key_order(&info_order(&board, &scenes));
-    let info = crate::dev::ib::storyboard::info_plist(&order, entry.clone().map(Some), alias).or_else(|_| Ok::<_, Fail>(info_plist_any(&order, entry.as_deref())))?;
+    let walk = walk_order(&board, &scenes);
+    let order = keyorder::dict_order(&walk.iter().filter(|vc| board.own_nib(vc)).map(|vc| board.ident(vc)).collect::<Vec<_>>());
+    let refs: Vec<&El> = walk.iter().copied().filter(|vc| vc.tag == "viewControllerPlaceholder").collect();
+    let info = if !refs.is_empty() {
+        info_plist_refs(&board, &order, &refs, doc.get("initialViewController").and_then(|e| board.vcs.get(e)).copied())
+    } else {
+        crate::dev::ib::storyboard::info_plist(&order, entry.clone().map(Some), alias).or_else(|_| Ok::<_, Fail>(info_plist_any(&order, entry.as_deref())))?
+    };
     let p = sbc.join("Info.plist");
     std::fs::write(&p, info).map_err(|e| Fail::Crash(super::super::oserror(&e, &p.to_string_lossy())))?;
     Ok(sbc.to_string_lossy().into_owned())
 }
 
-/// The order Apple's ibtool adds the identifiers to the Info.plist's map in (its key order follows from it): a walk
-/// from the entry controller along segues, controllers before their destinations, then the rest in document order
-fn info_order(board: &Board, scenes: &[&El]) -> Vec<String> {
-    fn visit<'a>(board: &Board<'a>, id: &'a str, seen: &mut Vec<&'a str>, out: &mut Vec<String>) {
+/// The order Apple's ibtool adds the identifiers to the Info.plist's maps in (their key order follows from it, see
+/// keyorder::dict_order): the controllers in document order, each followed by those its segues lead to (depth first)
+fn walk_order<'a>(board: &Board<'a>, scenes: &[&'a El]) -> Vec<&'a El> {
+    fn visit<'a>(board: &Board<'a>, id: &'a str, seen: &mut Vec<&'a str>, out: &mut Vec<&'a El>) {
         let Some(vc) = board.vcs.get(id).filter(|_| !seen.contains(&id)) else { return };
         seen.push(id);
-        if board.top(id) == id {
-            out.push(board.ident(vc));
-        }
+        out.push(vc);
         for s in vc.iter().into_iter().filter(|e| e.tag == "segue") {
             if let Some(d) = s.get("destination") {
                 visit(board, d, seen, out);
@@ -200,9 +216,6 @@ fn info_order(board: &Board, scenes: &[&El]) -> Vec<String> {
         }
     }
     let (mut seen, mut out) = (vec![], vec![]);
-    if let Some(e) = board.doc.get("initialViewController") {
-        visit(board, e, &mut seen, &mut out);
-    }
     for sc in scenes {
         for o in sc.find("objects").map(|o| o.kids.as_slice()).unwrap_or_default() {
             if let Some(id) = o.get("id").filter(|_| base_class(&o.tag).is_some()) {
@@ -210,6 +223,146 @@ fn info_order(board: &Board, scenes: &[&El]) -> Vec<String> {
             }
         }
     }
+    out
+}
+
+/// The Info.plist of a storyboard with references: Apple's ibtool adds UIViewControllerIdentifiersToExternal-
+/// StoryboardReferences (each reference's identifier -> the storyboard it names, when another, and the controller
+/// identifier it names, when any). Its binary plist shares a string object only where ibtool holds one object: the
+/// document's attribute values (a storyboard identifier as a map key and as a reference's target, a storyboard name
+/// any number of references give) and the constant keys; identifiers it makes and the map's values are new strings.
+fn info_plist_refs(board: &Board, order: &[String], refs: &[&El], entry: Option<&El>) -> Vec<u8> {
+    use Pv::*;
+    let attr = |s: &str| S(s.into(), true);
+    let made = |s: &str| S(s.into(), false);
+    let nib_key = |k: &str| {
+        let named = board.vcs.values().any(|vc| board.own_nib(vc) && vc.get("storyboardIdentifier") == Some(k));
+        if named { attr(k) } else { made(k) }
+    };
+    let nibs = D(order.iter().map(|k| (nib_key(k), made(k))).collect());
+    let keys: Vec<String> = refs.iter().map(|r| board.ident(r)).collect();
+    let mut ext = vec![];
+    for k in keyorder::dict_order(&keys) {
+        let r = refs[keys.iter().position(|x| *x == k).unwrap()];
+        let mut d = vec![];
+        if let Some(n) = r.get("storyboardName") {
+            d.push((attr("UIReferencedStoryboardName"), attr(n)));
+        }
+        if let Some(i) = r.get("referencedIdentifier") {
+            d.push((attr("UIReferencedControllerIdentifier"), attr(i)));
+        }
+        ext.push((made(&k), D(d)));
+    }
+    let mut top: Vec<(&str, Pv)> = vec![("UIViewControllerIdentifiersToExternalStoryboardReferences", D(ext)), ("UIViewControllerIdentifiersToNibNames", nibs)];
+    if let Some(e) = entry {
+        let k = board.ident(e);
+        top.push(("UIStoryboardDesignatedEntryPointIdentifier", nib_key(&k)));
+    }
+    top.push(("UIStoryboardVersion", I(1)));
+    let names: Vec<String> = top.iter().map(|(k, _)| k.to_string()).collect();
+    let mut sorted = vec![];
+    for k in keyorder::dict_order(&names) {
+        let i = top.iter().position(|(n, _)| *n == k).unwrap();
+        let (n, v) = top.remove(i);
+        sorted.push((attr(n), v));
+    }
+    bplist(&D(sorted))
+}
+
+/// A binary plist value: a string (shared with equal strings when `true`), an integer, a dictionary
+enum Pv {
+    S(String, bool),
+    I(i64),
+    D(Vec<(Pv, Pv)>),
+}
+
+/// CoreFoundation's binary plist: objects depth first (a dictionary, its keys, then its values), each shared object
+/// once
+fn bplist(v: &Pv) -> Vec<u8> {
+    fn count(marker: u8, n: usize) -> Vec<u8> {
+        if n < 15 {
+            return vec![marker | n as u8];
+        }
+        let mut o = vec![marker | 0xF];
+        o.extend(int(n as i64));
+        o
+    }
+    fn int(v: i64) -> Vec<u8> {
+        match v {
+            0..=0xFF => vec![0x10, v as u8],
+            0..=0xFFFF => [vec![0x11], (v as u16).to_be_bytes().to_vec()].concat(),
+            0..=0xFFFF_FFFF => [vec![0x12], (v as u32).to_be_bytes().to_vec()].concat(),
+            _ => [vec![0x13], v.to_be_bytes().to_vec()].concat(),
+        }
+    }
+    struct W {
+        objs: Vec<Vec<u8>>,
+        shared: HashMap<String, usize>,
+        /// (dictionary object, key refs, value refs) to encode once the references' size is known
+        dicts: Vec<(usize, Vec<usize>, Vec<usize>)>,
+    }
+    impl W {
+        fn add(&mut self, v: &Pv) -> usize {
+            match v {
+                Pv::S(s, share) => {
+                    if *share {
+                        if let Some(&i) = self.shared.get(s) {
+                            return i;
+                        }
+                    }
+                    let o = if s.is_ascii() {
+                        [count(0x50, s.len()), s.as_bytes().to_vec()].concat()
+                    } else {
+                        let u: Vec<u16> = s.encode_utf16().collect();
+                        [count(0x60, u.len()), u.iter().flat_map(|c| c.to_be_bytes()).collect()].concat()
+                    };
+                    self.objs.push(o);
+                    if *share {
+                        self.shared.insert(s.clone(), self.objs.len() - 1);
+                    }
+                    self.objs.len() - 1
+                }
+                Pv::I(n) => {
+                    self.objs.push(int(*n));
+                    self.objs.len() - 1
+                }
+                Pv::D(kv) => {
+                    let me = self.objs.len();
+                    self.objs.push(vec![]);
+                    let ks: Vec<usize> = kv.iter().map(|(k, _)| self.add(k)).collect();
+                    let vs: Vec<usize> = kv.iter().map(|(_, v)| self.add(v)).collect();
+                    self.dicts.push((me, ks, vs));
+                    me
+                }
+            }
+        }
+    }
+    let mut w = W { objs: vec![], shared: HashMap::new(), dicts: vec![] };
+    w.add(v);
+    let size = |n: u64| if n < 1 << 8 { 1 } else if n < 1 << 16 { 2 } else if n < 1 << 32 { 4 } else { 8 };
+    let rs = size(w.objs.len() as u64);
+    for (me, ks, vs) in std::mem::take(&mut w.dicts) {
+        let mut o = count(0xD0, ks.len());
+        for r in ks.iter().chain(&vs) {
+            o.extend(&(*r as u64).to_be_bytes()[8 - rs..]);
+        }
+        w.objs[me] = o;
+    }
+    let mut out = b"bplist00".to_vec();
+    let mut offsets = vec![];
+    for o in &w.objs {
+        offsets.push(out.len() as u64);
+        out.extend(o);
+    }
+    let table = out.len() as u64;
+    let os = size(table);
+    for off in offsets {
+        out.extend(&off.to_be_bytes()[8 - os..]);
+    }
+    out.extend([0, 0, 0, 0, 0, 0, os as u8, rs as u8]);
+    out.extend((w.objs.len() as u64).to_be_bytes());
+    out.extend(0u64.to_be_bytes());
+    out.extend(table.to_be_bytes());
     out
 }
 
@@ -239,15 +392,25 @@ fn controller_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, path: &str) -> R
     top.extend([fo, fr, sb]);
     top.extend(std::mem::take(&mut g.extra_top));
     top.push(c);
+    top.extend(std::mem::take(&mut g.extra_late));
     g.resolve_items()?;
-    let (mut conns, mut late) = (vec![], vec![]);
+    let (mut conns, mut templates, mut actions) = (vec![], vec![], vec![]);
     for cn in std::mem::take(&mut g.conns) {
         let c = g.connection(&cn)?;
-        if matches!(cn, Conn::Template(_)) { late.push(c) } else { conns.push(c) }
+        // segue templates' and then the actions' (bar items', gesture recognizers') connections after the scene's
+        match cn {
+            Conn::Template(_) => templates.push(c),
+            Conn::Action { .. } => actions.push(c),
+            _ => conns.push(c),
+        }
     }
     let so = g.outlet("sceneViewController", fo, c);
     conns.push(so);
-    conns.extend(late);
+    conns.extend(templates);
+    // (the actions by label, as a view nib's are)
+    let label = |g: &G, c: usize| g.b.objs[c].values.iter().find(|(k, _)| k == "UILabel").and_then(|(_, v)| if let Val::Ref(r) = v { g.b.objs[*r].values.first().map(|(_, v)| format!("{v:?}")) } else { None }).unwrap_or_default();
+    actions.sort_by_cached_key(|&c| label(&g, c));
+    conns.extend(actions);
     let objects = g.object_list(&top);
     let access = view::accessibility(&mut g)?;
     let kv = view::runtime_attributes(&mut g)?;
@@ -258,6 +421,9 @@ fn controller_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, path: &str) -> R
 /// A controller object (top-level: always a class swapper) with its navigation item, bar items, segue templates and
 /// contained children
 fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<usize>, top: bool, sb: usize) -> R<usize> {
+    if vc.tag == "viewControllerPlaceholder" {
+        return reference(g, board, vc, parent);
+    }
     g.take(vc);
     let base = base_class(&vc.tag).unwrap();
     g.a(vc, "customClass");
@@ -294,20 +460,11 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
     // the view nib: its name and the upstream objects it reaches into this nib through
     if let Some(vn) = view_nib_name(vc) {
         let up = upstream_names(board, vc);
-        let mut pairs = vec![];
-        for (name, target) in &up {
-            let k = g.string(name);
-            let t = match target {
-                Up::Controller => o,
-                Up::Segue(_) => continue,
-            };
-            pairs.push((k, t));
-        }
-        // segue templates the view triggers are filled in below; controllers whose view reaches nothing share one
-        // empty table
+        // filled in below, once the segue templates and the scene's other objects exist; controllers whose view
+        // reaches nothing share one empty table
         let d = match g.empty_ext.filter(|_| up.is_empty()) {
             Some(d) => d,
-            None => g.dict("NSDictionary", &pairs),
+            None => g.dict("NSDictionary", &[]),
         };
         if up.is_empty() {
             g.empty_ext = Some(d);
@@ -316,8 +473,10 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
         g.s(o, "UINibName", &vn);
         g.pending_ext.push((d, up, vc));
     }
-    // the scene's extra top-level objects: kept alive by the controller, in this nib
+    // the scene's extra top-level objects: kept alive by the controller, in this nib (their connections after the
+    // controller's outlets; a contained controller's after its container in the top-level objects)
     let extras = board.extras.get(id).cloned().unwrap_or_default();
+    let n0 = g.conns.len();
     if !extras.is_empty() {
         let mut objs = vec![];
         for e in extras {
@@ -325,8 +484,9 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
         }
         let a = g.array("NSArray", &objs);
         g.r(o, "UITopLevelObjectsToKeepAliveFromStoryboard", a);
-        g.extra_top.extend(objs);
+        if parent.is_some() { g.extra_late.extend(objs) } else { g.extra_top.extend(objs) }
     }
+    let extra_conns: Vec<Conn> = g.conns.drain(n0..).collect();
     if let Some(si) = g.a(vc, "storyboardIdentifier") {
         g.s(o, "UIStoryboardIdentifier", si);
         if g.yes(vc, "useStoryboardIdentifierAsRestorationIdentifier") {
@@ -372,8 +532,25 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
     if g.no(vc, "clearsSelectionOnViewWillAppear") {
         g.flag(o, "UIClearsSelectionOnViewWillAppear", false);
     }
+    // a popover's content size: the preferred content size
+    if let Some(v) = g.keyed(vc, "value", "contentSizeForViewInPopover") {
+        if g.a(v, "type") != Some("size") {
+            gen_refuse!("{}: a contentSizeForViewInPopover that is no size", g.path);
+        }
+        let (w, h) = (g.num(v, "width")?.unwrap_or(0.0), g.num(v, "height")?.unwrap_or(0.0));
+        g.geom(o, "UIPreferredContentSize", &[w, h]);
+    }
     if let Some(sz) = g.keyed(vc, "size", "freeformSize") {
         g.skip(sz, &["width", "height"]);
+    }
+    if vc.tag == "pageViewController" {
+        let t = g.enum_attr(vc, "transitionStyle", &[("pageCurl", 0), ("scroll", 1)])?.unwrap_or(0);
+        g.i(o, "UITransitionStyle", t);
+        let n = g.enum_attr(vc, "navigationOrientation", &[("horizontal", 0), ("vertical", 1)])?.unwrap_or(0);
+        g.i(o, "UINavigationOrientation", n);
+        let s = g.enum_attr(vc, "spineLocation", &[("none", 0), ("min", 1), ("mid", 2), ("max", 3)])?.unwrap_or(0);
+        g.i(o, "UISpineLocation", s);
+        g.i(o, "UIPageSpacing", 0);
     }
     if vc.tag == "avPlayerViewController" {
         g.flag(o, "AVShowsPlaybackControls", !g.no(vc, "showsPlaybackControls"));
@@ -419,13 +596,20 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
     }
     match vc.tag.as_str() {
         "navigationController" => {
-            let ch = g.array("NSMutableArray", &kids);
-            g.r(o, "UIChildViewControllers", ch);
-            let vcs = g.array("NSMutableArray", &kids);
-            g.r(o, "UIViewControllers", vcs);
+            // (a navigation controller without a root: no controller lists)
+            if !kids.is_empty() {
+                let ch = g.array("NSMutableArray", &kids);
+                g.r(o, "UIChildViewControllers", ch);
+                let vcs = g.array("NSMutableArray", &kids);
+                g.r(o, "UIViewControllers", vcs);
+            }
             if let Some(bar) = vc.kids.iter().find(|k| k.tag == "navigationBar" && k.get("key") == Some("navigationBar")) {
                 let b = nav_bar(g, bar, o, &kids)?;
                 g.r(o, "UINavigationBar", b);
+            }
+            if let Some(t) = g.keyed(vc, "toolbar", "toolbar") {
+                let tb = nav_toolbar(g, t)?;
+                g.r(o, "UIToolbar", tb);
             }
         }
         "tabBarController" => {
@@ -448,7 +632,7 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
                 g.i(b, "UIAutoresizingMask", 10);
                 g.r(b, "UIDelegate", o);
                 // the bar's items: the children's tab bar items
-                let items: Vec<usize> = kids.iter().filter_map(|&k| g.b.objs[k].values.iter().find(|(kk, _)| kk == "UITabBarItem").and_then(|(_, v)| if let Val::Ref(r) = v { Some(*r) } else { None })).collect();
+                let items: Vec<usize> = kids.iter().filter_map(|&k| bar_item_of(g, k, "UITabBarItem")).collect();
                 let arr = g.b.objs[b].values.iter().find(|(k, _)| k == "UIItems").and_then(|(_, v)| if let Val::Ref(r) = v { Some(*r) } else { None });
                 if let Some(arr) = arr {
                     items.iter().for_each(|&i| g.b.push(arr, i));
@@ -462,20 +646,23 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
     if !templates.is_empty() {
         let a = g.array("NSArray", &templates);
         g.r(o, "UIStoryboardSegueTemplates", a);
-        // (Apple connects them last template first)
-        for &t in templates.iter().rev() {
+        // (Apple connects them last template first, embed templates before the others)
+        let mut order: Vec<usize> = templates.iter().rev().copied().collect();
+        order.sort_by_key(|&t| g.b.objs[t].cls != "UIStoryboardEmbedSegueTemplate");
+        for t in order {
             let c = g.outlet("viewController", t, o);
             g.conns.push(Conn::Template(c));
         }
     }
     for (d, up, _) in std::mem::take(&mut g.pending_ext) {
         for (name, what) in up {
-            if let Up::Segue(id) = what {
-                let k = g.string(&name);
-                let t = g.ids[&id];
-                g.b.push(d, k);
-                g.b.push(d, t);
-            }
+            let t = match what {
+                Up::Controller => o,
+                Up::Segue(id) | Up::Object(id) => g.ids[&id],
+            };
+            let k = g.string(&name);
+            g.b.push(d, k);
+            g.b.push(d, t);
         }
     }
     if swap {
@@ -492,6 +679,7 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
             }
         }
     }
+    g.conns.extend(extra_conns);
     let sbo = g.outlet("storyboard", o, sb);
     g.conns.insert(0, Conn::Made(sbo));
     if vc.find("userDefinedRuntimeAttributes").is_some() {
@@ -499,19 +687,50 @@ fn controller<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<u
     }
     // in document order: the controller's own items and bars, then its children, then its segues
     let mut tree = vec![];
-    for k in ["UINavigationItem", "UITabBarItem", "UINavigationBar", "UITabBar"] {
+    for k in ["UINavigationItem", "UITabBarItem", "UINavigationBar", "UIToolbar", "UITabBar"] {
         if let Some((_, Val::Ref(r))) = g.b.objs[o].values.iter().find(|(kk, _)| kk == k) {
             tree.push(*r);
         }
     }
     tree.extend(kids.iter().copied());
     tree.extend(templates.iter().copied());
-    // a contained controller's legacy top / bottom layout guides: a stand-in guide in the object list
-    if !top && vc.find("layoutGuides").is_some() {
+    // a contained controller's legacy top / bottom layout guides in a document with safe areas: a stand-in guide in
+    // the object list
+    if !top && vc.find("layoutGuides").is_some() && g.doc.get("useSafeAreas") == Some("YES") {
         tree.push(guide_stand_in(g));
     }
     g.tree.push((o, tree));
     Ok(o)
+}
+
+/// A storyboard reference (<viewControllerPlaceholder>): a UIStoryboardViewControllerPlaceholder named by its
+/// identifier (the Info.plist maps that to the storyboard and controller it stands for), in its container when it is
+/// contained, else alone in a nib of its own. Its navigation and tab bar items are its container's bars' items only.
+fn reference<'a>(g: &mut G<'a>, board: &Board<'a>, vc: &'a El, parent: Option<usize>) -> R<usize> {
+    g.take(vc);
+    g.skip(vc, &["storyboardName", "referencedIdentifier"]);
+    let o = g.obj("UIStoryboardViewControllerPlaceholder");
+    g.ids.insert(vc.get("id").unwrap_or("").into(), o);
+    g.s(o, "UIStoryboardIdentifier", &board.ident(vc));
+    if let Some(p) = parent {
+        g.r(o, "UIParentViewController", p);
+    }
+    let mut items = vec![];
+    if let Some(n) = g.keyed(vc, "navigationItem", "navigationItem") {
+        items.push(("UINavigationItem", nav_item(g, n)?));
+    }
+    if let Some(t) = g.keyed(vc, "tabBarItem", "tabBarItem") {
+        items.push(("UITabBarItem", super::controller::bar_item(g, t)?));
+    }
+    g.tree.push((o, items.iter().map(|(_, i)| *i).collect()));
+    g.ref_items.insert(o, items);
+    Ok(o)
+}
+
+/// A contained controller's navigation or tab bar item (`key`), a storyboard reference's included
+fn bar_item_of(g: &G, kid: usize, key: &str) -> Option<usize> {
+    let own = g.b.objs[kid].values.iter().find(|(k, _)| k == key).and_then(|(_, v)| if let Val::Ref(r) = v { Some(*r) } else { None });
+    own.or_else(|| g.ref_items.get(&kid)?.iter().find(|(k, _)| *k == key).map(|(_, i)| *i))
 }
 
 /// Whether an object id lives in a controller's own nib (its navigation item, bar items, the scene's extra objects)
@@ -566,12 +785,15 @@ fn nav_item<'a>(g: &mut G<'a>, el: &'a El) -> R<usize> {
     if let Some(r) = el.kids.iter().find(|k| k.tag == "barButtonItem" && k.get("key") == Some("rightBarButtonItem")) {
         right.push(super::controller::bar_item(g, r)?);
     }
-    if let Some(rs) = g.keyed(el, "rightBarButtonItems", "rightBarButtonItems") {
+    // (Interface Builder writes these lists without a key)
+    if let Some(rs) = g.kid(el, "rightBarButtonItems") {
+        g.a(rs, "key");
         for r in g.kids(rs, "barButtonItem") {
             right.push(super::controller::bar_item(g, r)?);
         }
     }
-    if let Some(ls) = g.keyed(el, "leftBarButtonItems", "leftBarButtonItems") {
+    if let Some(ls) = g.kid(el, "leftBarButtonItems") {
+        g.a(ls, "key");
         let mut left = vec![];
         for l in g.kids(ls, "barButtonItem") {
             left.push(super::controller::bar_item(g, l)?);
@@ -642,6 +864,13 @@ fn nav_bar<'a>(g: &mut G<'a>, el: &'a El, nav: usize, kids: &[usize]) -> R<usize
         g.geom(o, "UIViewLayoutMargins", &[0.0; 4]);
         g.flag(o, "UIViewLayoutMarginsAreDirectional", true);
     }
+    if g.yes(el, "preservesSuperviewLayoutMargins") {
+        g.flag(o, "UIViewPreservesSuperviewMargins", true);
+        g.i(o, "UIViewPreservesSpecificSuperviewMargins", 15);
+    }
+    if g.yes(el, "largeTitles") {
+        g.flag(o, "UIBarPrefersLargeTitles", true);
+    }
     if g.no(el, "insetsLayoutMarginsFromSafeArea") {
         g.i(o, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
@@ -657,12 +886,14 @@ fn nav_bar<'a>(g: &mut G<'a>, el: &'a El, nav: usize, kids: &[usize]) -> R<usize
         g.r(o, "UIBarTintColor", c);
     }
     // the bar's items: the root controller's navigation item
-    let items: Vec<usize> = kids.iter().filter_map(|&k| g.b.objs[k].values.iter().find(|(k, _)| k == "UINavigationItem").and_then(|(_, v)| if let Val::Ref(r) = v { Some(*r) } else { None })).collect();
+    let items: Vec<usize> = kids.iter().filter_map(|&k| bar_item_of(g, k, "UINavigationItem")).collect();
     for &i in &items {
         g.r(i, "UINavigationBar", o);
     }
-    let a = g.array("NSMutableArray", &items);
-    g.r(o, "UIItems", a);
+    if !items.is_empty() {
+        let a = g.array("NSMutableArray", &items);
+        g.r(o, "UIItems", a);
+    }
     g.r(o, "UIDelegate", nav);
     if let Some(ta) = g.keyed(el, "textAttributes", "titleTextAttributes") {
         let d = text_attributes(g, ta)?;
@@ -670,7 +901,7 @@ fn nav_bar<'a>(g: &mut G<'a>, el: &'a El, nav: usize, kids: &[usize]) -> R<usize
     }
     if let Some(ta) = g.keyed(el, "textAttributes", "largeTitleTextAttributes") {
         let d = text_attributes(g, ta)?;
-        g.r(o, "UILargeTitleTextAttributes", d);
+        g.r(o, "UIBarLargeTitleTextAttributes", d);
     }
     g.i(o, "UIBarPosition", 2);
     g.i(o, "UIBarTranslucence", if g.no(el, "translucent") { 2 } else { 1 });
@@ -678,6 +909,38 @@ fn nav_bar<'a>(g: &mut G<'a>, el: &'a El, nav: usize, kids: &[usize]) -> R<usize
         g.s(o, "UIClassName", &c);
         g.s(o, "UIOriginalClassName", "UINavigationBar");
     }
+    g.tree.push((o, vec![]));
+    Ok(o)
+}
+
+/// A navigation controller's toolbar: like its bar, zero wide and 54 pt tall at the frame's y, no items of its own
+fn nav_toolbar<'a>(g: &mut G<'a>, el: &'a El) -> R<usize> {
+    let o = g.obj("UIToolbar");
+    if let Some(id) = el.get("id") {
+        g.ids.insert(id.into(), o);
+    }
+    let y = g.frame(el)?.map_or(0.0, |f| f[1]);
+    g.geom(o, "UIBounds", &[0.0, 0.0, 0.0, 54.0]);
+    g.geom(o, "UICenter", &[0.0, y + 27.0]);
+    g.flag(o, "UIDeepDrawRect", true);
+    g.flag(o, "UIAutoresizeSubviews", true);
+    if let Some(m) = g.keyed(el, "autoresizingMask", "autoresizingMask") {
+        g.skip(m, &["widthSizable", "flexibleMinY"]);
+    }
+    g.i(o, "UIAutoresizingMask", 10);
+    if g.no(el, "clearsContextBeforeDrawing") {
+        g.flag(o, "UIClearsContextBeforeDrawing", false);
+    }
+    // (an opaque="NO" toolbar archives nothing for it)
+    g.a(el, "opaque");
+    g.a(el, "contentMode");
+    g.s(o, "UIViewContentHuggingPriority", "{250, 250}");
+    g.set(o, "UIViewSemanticContentAttribute", Val::I8(0));
+    g.nil(o, "UIViewLargeContentStoredProperties");
+    let e = g.empty();
+    g.r(o, "UIItems", e);
+    g.i(o, "UIBarPosition", 1);
+    g.i(o, "UIBarTranslucence", 1);
     g.tree.push((o, vec![]));
     Ok(o)
 }
@@ -715,6 +978,24 @@ fn text_attributes<'a>(g: &mut G<'a>, el: &'a El) -> R<usize> {
 /// A non-relationship segue's template in its source controller's nib
 fn segue_template<'a>(g: &mut G<'a>, board: &Board<'a>, s: &'a El) -> R<usize> {
     let kind = g.a(s, "kind").unwrap_or("");
+    // an unwind to the scene's exit: the action that finds its destination at run time
+    if kind == "unwind" {
+        let o = g.obj("UIStoryboardUnwindSegueTemplate");
+        g.a(s, "destination");
+        if let Some(i) = g.a(s, "identifier") {
+            g.s(o, "UIIdentifier", i);
+        }
+        if let Some(c) = g.class_of(s, "UIStoryboardSegue") {
+            g.s(o, "UISegueClassName", &c);
+        }
+        g.nil(o, "UIDestinationViewControllerIdentifier");
+        let Some(a) = g.a(s, "unwindAction") else { gen_refuse!("{}: an unwind segue without an unwindAction", g.path) };
+        g.s(o, "UIAction", a);
+        if let Some(id) = s.get("id") {
+            g.ids.insert(id.into(), o);
+        }
+        return Ok(o);
+    }
     let Some(dest) = g.a(s, "destination").and_then(|d| board.vcs.get(d)) else { gen_refuse!("{}: a segue to a missing controller", g.path) };
     let dest_top = board.vcs[board.top(dest.get("id").unwrap_or(""))];
     let dest_ident = board.ident(dest_top);
@@ -748,11 +1029,20 @@ fn segue_template<'a>(g: &mut G<'a>, board: &Board<'a>, s: &'a El) -> R<usize> {
             if let Some(v) = g.enum_attr(s, "modalPresentationStyle", &MODAL_STYLES)? {
                 g.i(o, "UIModalPresentationStyle", v);
             }
-            g.flag(o, "UIAnimates", !g.no(s, "animates"));
+            // (written only when off)
+            if g.no(s, "animates") {
+                g.flag(o, "UIAnimates", false);
+            }
             o
         }
         _ => gen_refuse!("{}: unsupported segue kind {kind:?}", g.path),
     };
+    // a segue class of its own on the other kinds too
+    if kind != "custom" {
+        if let Some(c) = g.class_of(s, "UIStoryboardSegue") {
+            g.s(o, "UISegueClassName", &c);
+        }
+    }
     if let Some(i) = ident {
         g.s(o, "UIIdentifier", i);
     }
@@ -769,28 +1059,85 @@ fn segue_template<'a>(g: &mut G<'a>, board: &Board<'a>, s: &'a El) -> R<usize> {
 pub enum Up {
     Controller,
     Segue(String),
+    /// one of the scene's other objects (a gesture recognizer)
+    Object(String),
 }
 
-/// The upstream placeholders of a controller's view nib, in Apple's numbering: the controller when anything in the view
-/// connects to it, then each segue a view object triggers
+/// The upstream placeholders of a controller's view nib, in Apple's numbering: the controller, the segues its views
+/// trigger and the scene's other objects they connect to, in the order they first take part in the view nib's
+/// connections as Apple sorts them (outlet collections, outlets, actions, each by label; see view_nib); segues triggered
+/// elsewhere in the view (its prototype cells) after those
 fn upstream_names(board: &Board, vc: &El) -> Vec<(String, Up)> {
-    let _ = board;
     let id = vc.get("id").unwrap_or("");
     let Some(view) = vc.kids.iter().find(|k| k.get("key") == Some("view")) else { return vec![] };
-    let mut out = vec![];
     // what the view nib holds: the view's tree and a table controller's refresh control
     let mut els = view.iter();
     if let Some(rc) = vc.kids.iter().find(|k| k.tag == "refreshControl") {
         els.extend(rc.iter());
     }
     let in_view = |d: &str| els.iter().any(|e| e.get("id") == Some(d));
-    let vc_outlets = vc.findall("connections/outlet").iter().any(|o| o.get("property") != Some("view") && o.get("destination").is_some_and(|d| in_view(d)));
-    let to_vc = els.iter().any(|e| e.tag != "segue" && e.get("destination") == Some(id));
-    if vc_outlets || to_vc {
-        out.push(("UpstreamPlaceholder-1".to_string(), Up::Controller));
+    let extras: Vec<&str> = board.extras.get(id).map(|ex| ex.iter().filter_map(|e| e.get("id")).collect()).unwrap_or_default();
+    // the view nib's connections (event?, label, source id, destination id), in the order the nib is built: the
+    // controller's outlets into the view, then each object's own after its subviews' (prototype cells have nibs of
+    // their own)
+    let mut conns: Vec<(u8, &str, &str, &str)> = vec![];
+    for o in vc.findall("connections/outlet").into_iter().chain(vc.findall("connections/outletCollection")) {
+        if o.get("property") != Some("view") && o.get("destination").is_some_and(|d| in_view(d)) {
+            conns.push((if o.tag == "outlet" { 1 } else { 0 }, o.get("property").unwrap_or(""), id, o.get("destination").unwrap_or("")));
+        }
     }
-    for s in view.iter().iter().filter(|e| e.tag == "segue") {
-        out.push((format!("UpstreamPlaceholder-{}", out.len() + 1), Up::Segue(s.get("id").unwrap_or("").to_string())));
+    fn walk<'e>(e: &'e El, out: &mut Vec<(u8, &'e str, &'e str, &'e str)>) {
+        // (a static table section's cells are in the view nib; prototype cells have nibs of their own)
+        for k in e.kids.iter().filter(|k| !matches!(k.tag.as_str(), "connections" | "prototypes") && (k.tag != "cells" || e.tag == "tableViewSection")) {
+            walk(k, out);
+        }
+        let cell = matches!(e.tag.as_str(), "tableViewCell" | "collectionViewCell");
+        let src = e.get("id").unwrap_or("");
+        for c in e.kids.iter().filter(|k| k.tag == "connections").flat_map(|c| c.kids.iter()) {
+            let (p, d) = (c.get("property").unwrap_or(""), c.get("destination").unwrap_or(""));
+            match c.tag.as_str() {
+                "outletCollection" => out.push((0, p, src, d)),
+                "outlet" => out.push((1, p, src, d)),
+                "action" => out.push((2, c.get("selector").unwrap_or(""), src, d)),
+                // (an embed segue's placeholder is numbered with the actions', in document order, though its
+                // connection is the container view outlet)
+                "segue" if c.get("kind") == Some("embed") => out.push((2, "perform:", c.get("id").unwrap_or(""), src)),
+                "segue" if cell && c.get("kind") != Some("relationship") => out.push((1, "selectionSegueTemplate", src, c.get("id").unwrap_or(""))),
+                "segue" if c.get("kind") != Some("relationship") => out.push((2, "perform:", src, c.get("id").unwrap_or(""))),
+                _ => {}
+            }
+        }
+    }
+    walk(view, &mut conns);
+    if let Some(rc) = vc.kids.iter().find(|k| k.tag == "refreshControl") {
+        walk(rc, &mut conns);
+    }
+    conns.sort_by_key(|&(ev, label, _, _)| (ev, label != "staticDataSource", label));
+    let segues: Vec<&El> = view.iter().into_iter().filter(|e| e.tag == "segue").collect();
+    let mut out: Vec<(String, Up)> = vec![];
+    let add = |what: Up, out: &mut Vec<(String, Up)>| {
+        let same = |u: &Up| match (u, &what) {
+            (Up::Controller, Up::Controller) => true,
+            (Up::Segue(a), Up::Segue(b)) | (Up::Object(a), Up::Object(b)) => a == b,
+            _ => false,
+        };
+        if !out.iter().any(|(_, u)| same(u)) {
+            out.push((format!("UpstreamPlaceholder-{}", out.len() + 1), what));
+        }
+    };
+    for (_, _, src, dst) in conns {
+        for x in [src, dst] {
+            if x == id {
+                add(Up::Controller, &mut out);
+            } else if extras.contains(&x) {
+                add(Up::Object(x.to_string()), &mut out);
+            } else if segues.iter().any(|s| s.get("id") == Some(x)) {
+                add(Up::Segue(x.to_string()), &mut out);
+            }
+        }
+    }
+    for s in segues {
+        add(Up::Segue(s.get("id").unwrap_or("").to_string()), &mut out);
     }
     out
 }
@@ -810,7 +1157,7 @@ fn view_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, objs: &'a El, path: &s
         top.push(p);
         match what {
             Up::Controller => vc_proxy = p,
-            Up::Segue(id) => {
+            Up::Segue(id) | Up::Object(id) => {
                 g.ids.insert(id, p);
             }
         }
@@ -833,6 +1180,11 @@ fn view_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, objs: &'a El, path: &s
     g.legacy = legacy.iter().map(|e| (*e, 0)).collect();
     let v = view::view(&mut g, view_el, size)?;
     top.push(v);
+    // a static table's data source: a top-level object the controller holds
+    let static_ds = g.static_ds.take();
+    if let Some(ds) = static_ds {
+        top.push(ds);
+    }
     // a table view controller's refresh control lives on its table
     if let Some(rc) = vc.kids.iter().find(|k| k.tag == "refreshControl" && k.get("key") == Some("refreshControl")) {
         let r = view::view(&mut g, rc, None)?;
@@ -844,8 +1196,8 @@ fn view_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, objs: &'a El, path: &s
     let _ = objs;
     if let Some(lg) = vc.find("layoutGuides") {
         g.take(lg);
-        // a contained controller's legacy guides: a stand-in in the object list
-        if board.parent.contains_key(vc_id) {
+        // a contained controller's legacy guides in a document with safe areas: a stand-in in the object list
+        if board.parent.contains_key(vc_id) && board.doc.get("useSafeAreas") == Some("YES") {
             let ph = guide_stand_in(&mut g);
             if let Some(t) = g.tree.iter_mut().find(|(o, _)| *o == v) {
                 t.1.push(ph);
@@ -870,10 +1222,32 @@ fn view_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, objs: &'a El, path: &s
             first.push(if k.tag == "outlet" { Conn::Outlet { src: vc_proxy, el: k } } else { Conn::Collection { src: vc_proxy, el: k } });
         }
     }
+    if let Some(ds) = static_ds {
+        let c = g.outlet("staticDataSource", fo, ds);
+        first.insert(0, Conn::Made(c));
+    }
     let rest = std::mem::take(&mut g.conns);
     g.conns = first.into_iter().chain(rest).collect();
     let mut conns = g.resolve_connections()?;
     conns.push(view_outlet.unwrap_or_else(|| g.outlet("view", fo, v)));
+    // Apple's order: outlet collections, outlets (a static table's data source first), then actions, each by label
+    let key = |g: &G, c: usize| {
+        let o = &g.b.objs[c];
+        let label = o.values.iter().find(|(k, _)| k == "UILabel").and_then(|(_, v)| if let Val::Ref(r) = v { g.b.objs[*r].values.first() } else { None });
+        let label = match label {
+            Some((_, Val::Data(d))) => d.clone(),
+            _ => vec![],
+        };
+        let rank = match o.cls {
+            "UIRuntimeOutletCollectionConnection" => 0,
+            "UIRuntimeEventConnection" => 2,
+            _ => 1,
+        };
+        (rank, label != b"staticDataSource", label)
+    };
+    let mut keyed: Vec<_> = conns.iter().map(|&c| (key(&g, c), c)).collect();
+    keyed.sort_by(|a, b| a.0.cmp(&b.0));
+    let conns: Vec<usize> = keyed.into_iter().map(|(_, c)| c).collect();
     let objects = g.object_list(&top);
     let access = view::accessibility(&mut g)?;
     let kv = view::runtime_attributes(&mut g)?;
@@ -884,11 +1258,5 @@ fn view_nib<'a>(ctx: &Ctx, board: &Board<'a>, vc: &'a El, objs: &'a El, path: &s
 
 /// The layout guide stand-in Apple lists among a scene's objects for its legacy layout guides
 fn guide_stand_in(g: &mut G) -> usize {
-    let ph = g.obj("UILayoutGuide");
-    g.nil(ph, "UILayoutGuideOwningView");
-    g.s(ph, "UILayoutGuideIdentifier", "");
-    g.set(ph, "UILayoutGuideOwningViewIsLocked", NO);
-    g.set(ph, "UILayoutGuideShouldBeArchived", NO);
-    g.set(ph, "UILayoutGuideAllowsNegativeDimensions", NO);
-    ph
+    super::layout::guide_stand_in(g)
 }

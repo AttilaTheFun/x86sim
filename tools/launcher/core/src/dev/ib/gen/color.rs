@@ -10,6 +10,8 @@ pub enum C {
     Rgba(f64, f64, f64, f64),
     /// converted by ColorSync: float32 components, no document doubles
     Conv(f64, f64, f64, f64),
+    /// a gray converted to the sRGB gray curve: float32 white, no document double
+    WhiteConv(f64, f64),
 }
 
 /// UIKit's system colors in the light appearance, as Apple's ibtool 27.2 archives them when the document lists no
@@ -104,6 +106,19 @@ fn rgb_xyz(p: [(f64, f64); 3], w: (f64, f64)) -> [[f64; 3]; 3] {
     [0, 1, 2].map(|row| [0, 1, 2].map(|c| m[row][c] * s[c]))
 }
 
+/// Linear Display P3 -> linear sRGB as Xcode 27.2's ibtool (ColorSync) converts: measured from its output for 40
+/// colors (within 2e-7 of it there; the matrix from the primaries is up to 6e-5 off, ColorSync's own derivation and
+/// float rounding are not known, so its last bits still differ)
+const DISPLAY_P3: [[f64; 3]; 3] = [
+    [1.225002990, -0.224975542, -0.000027233],
+    [-0.042092207, 1.042070998, 0.000021465],
+    [-0.019624920, -0.078609955, 1.098235250],
+];
+
+fn mul3(a: [[f64; 3]; 3], b: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
+    [0, 1, 2].map(|i| [0, 1, 2].map(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
+}
+
 fn inv3(m: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
     let d = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
     let c = |a: usize, b: usize, c_: usize, d_: usize| m[a][b] * m[c_][d_] - m[a][d_] * m[c_][b];
@@ -118,10 +133,9 @@ fn inv3(m: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
 pub(crate) fn to_srgb(space: &str, rgb: [f64; 3]) -> Option<[f64; 3]> {
     let (m, lin) = to_xyz(space)?;
     let l = rgb.map(|v| v.signum() * lin(v.abs()));
-    let xyz = [0, 1, 2].map(|i| m[i][0] * l[0] + m[i][1] * l[1] + m[i][2] * l[2]);
     let (s, _) = to_xyz("sRGB").unwrap();
-    let inv = inv3(s);
-    let lin_s = [0, 1, 2].map(|i| inv[i][0] * xyz[0] + inv[i][1] * xyz[1] + inv[i][2] * xyz[2]);
+    let m = if space == "displayP3" { DISPLAY_P3 } else { mul3(inv3(s), m) };
+    let lin_s = [0, 1, 2].map(|i| m[i][0] * l[0] + m[i][1] * l[1] + m[i][2] * l[2]);
     let enc = |v: f64| {
         let a = v.abs();
         v.signum() * if a <= 0.0031308 { a * 12.92 } else { 1.055 * a.powf(1.0 / 2.4) - 0.055 }
@@ -149,7 +163,13 @@ impl<'a> G<'a> {
             let (w, a) = (n("white")?, n("alpha")?);
             return Ok(match space {
                 "genericGamma22GrayColorSpace" | "deviceWhite" => C::White(t10(w), t10(a)),
-                // the plain calibratedWhite space (not "custom"): a gray as the document says it
+                // the plain calibratedWhite space (not "custom"): in a color-matched document, the gamma 1.8 gray
+                // on the sRGB curve (0.5 -> 0.5723); else a gray as the document says it
+                "calibratedWhite" if cs == "calibratedWhite" && self.doc.get("colorMatched") == Some("YES") => {
+                    let l = w.powf(1.8);
+                    let s = if l <= 0.0031308 { 12.92 * l } else { 1.055 * l.powf(1.0 / 2.4) - 0.055 };
+                    C::WhiteConv(s, a)
+                }
                 "calibratedWhite" if cs == "calibratedWhite" => C::White(w, a),
                 // calibrated (gamma 1.8) gray: Apple archives an RGB color with the white repeated
                 "calibratedWhite" => {
@@ -173,7 +193,8 @@ impl<'a> G<'a> {
     /// The component keys of a UIColor
     fn put_components(&mut self, c: usize, spec: C) {
         match spec {
-            C::White(w, al) => {
+            C::White(w, al) | C::WhiteConv(w, al) => {
+                let w = if matches!(spec, C::WhiteConv(..)) { f32_of(w) } else { w };
                 self.i(c, "UIColorComponentCount", 2);
                 self.f32(c, "UIWhite", w);
                 if f32_of(w) != w {
@@ -205,6 +226,18 @@ impl<'a> G<'a> {
     }
 
     fn system_spec(&self, name: &str) -> R<C> {
+        // UIKit's own value wins over the one the document lists (an older Xcode's: separatorColor's alpha was 0.29)
+        if let Some((_, c)) = SYSTEM.iter().find(|(n, _)| *n == name) {
+            if let Some(el) = self.res_color("systemColor", name) {
+                self.take(el);
+                self.skip(el, &el.attrs.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>());
+                for k in &el.kids {
+                    self.take(k);
+                    self.skip(k, &k.attrs.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>());
+                }
+            }
+            return Ok(*c);
+        }
         if let Some(el) = self.res_color("systemColor", name) {
             let c = self.components(el)?;
             self.take(el);
@@ -428,6 +461,27 @@ impl<'a> G<'a> {
         self.f64(f, "NSSize", size);
     }
 
+    /// A text style's font as UIKit resolves it at the default content size (a list content configuration's): the
+    /// style's face at UIKit's size, its descriptor naming the size category, the style and the size
+    pub fn resolved_style_font(&mut self, style: &str) -> R<usize> {
+        let (Some(&(_, name, traits, ns)), Some(size)) = (TEXT_STYLES.iter().find(|s| s.0 == style), text_style_size(style)) else {
+            gen_refuse!("{}: the text style {style} isn't one x86Sim's ibtool knows", self.path)
+        };
+        let f = self.obj("UIFont");
+        self.s(f, "UIFontName", name);
+        let desc = self.obj("UIFontDescriptor");
+        let (kc, vc) = (self.string("NSCTFontSizeCategoryAttribute"), self.number_i(3));
+        let (ku, vu) = (self.string("NSCTFontUIUsageAttribute"), self.string(style));
+        let (ks, vs) = (self.string("NSFontSizeAttribute"), self.number_f(size));
+        let attrs = self.dict("NSDictionary", &[(kc, vc), (ku, vu), (ks, vs)]);
+        self.r(desc, "UIFontDescriptorAttributes", attrs);
+        self.i(desc, "UIFontDescriptorOptions", 2147517444);
+        self.r(f, "UIFontDescriptor", desc);
+        self.f64(f, "UIFontPointSize", size);
+        self.font_tail(f, name, ns, traits, true);
+        Ok(f)
+    }
+
     /// The regular system font at `size`, pooled like a document's
     pub fn default_font(&mut self, size: f64) -> R<usize> {
         let el: &'static El = Box::leak(Box::new(El { tag: "fontDescription".into(), attrs: vec![("type".into(), "system".into()), ("pointSize".into(), crate::dev::py::fmt_g(size, 6))], ..Default::default() }));
@@ -469,6 +523,41 @@ impl<'a> G<'a> {
         self.nil(o, "UIResourceCatalogName");
         self.images.insert(key, o);
         o
+    }
+
+    /// An <imageReference>: its image, an SF Symbol's with its scale (a configuration of the scale alone)
+    pub fn image_reference(&mut self, el: &'a El) -> R<usize> {
+        let Some(name) = self.a(el, "image") else { gen_refuse!("{}: an <imageReference> without an image", self.path) };
+        let symbol = self.a(el, "catalog") == Some("system");
+        let scale = match self.a(el, "symbolScale") {
+            None => return Ok(self.image(name, symbol)),
+            Some("default") => -1,
+            Some("unspecified") => 0,
+            Some("small") => 1,
+            Some("medium") => 2,
+            Some("large") => 3,
+            Some(v) => gen_refuse!("{}: symbol scale {v:?} isn't something x86Sim's ibtool compiles yet", self.path),
+        };
+        let key = format!("{symbol}|{name}|{scale}");
+        if let Some(&o) = self.images.get(&key) {
+            return Ok(o);
+        }
+        let o = self.obj("UIImageNibPlaceholder");
+        let (w, h) = if symbol { (0.0, 0.0) } else { self.image_size(name) };
+        self.f32(o, "UIImageWidth", w);
+        self.f32(o, "UIImageHeight", h);
+        self.s(o, "UIResourceName", name);
+        if symbol {
+            self.s(o, "UISystemSymbolResourceName", name);
+        } else {
+            self.nil(o, "UISystemSymbolResourceName");
+        }
+        let c = self.obj("UIImageSymbolConfiguration");
+        self.i(c, "UISymbolScale", scale);
+        self.r(o, "UISymbolImageConfiguration", c);
+        self.nil(o, "UIResourceCatalogName");
+        self.images.insert(key, o);
+        Ok(o)
     }
 
     /// An element's image attribute (`attr`, with its `catalog`), as an image placeholder

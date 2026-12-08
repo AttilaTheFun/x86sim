@@ -59,7 +59,8 @@ const PER_RUN: [&str; 4] = ["X86SIM_SWBUILD_EVENTS", "X86SIM_SWBUILD_REAL", "X86
 ///   that reads `\d` as BSD grep does and /usr/libexec/PlistBuddy;
 /// - macOS executables run, under Darling (macos.rs): the namespace's own binfmt_misc (`x86sim tool binfmt`, root there
 ///   with CAP_SYS_ADMIN, runs sweetpad as the user in a namespace below) hands them to `x86sim tool macho`.
-/// - Swift Build's universal platform (the first dir on script phases' PATH) is a tmp overlay with x86Sim's `swift`.
+/// - Swift Build's universal platform (the first dir on script phases' PATH) is a tmp overlay with x86Sim's `swift`;
+/// - /private/tmp, /private/var and /private/etc are the Mac's names for /tmp, /var and /etc.
 /// The wrappers are in DIR, this build's own (macos::wrappers): nothing outside the namespace changes, and builds by
 /// other x86sim binaries never see them. Darling runs rootless inside it. None when bwrap cannot make the namespace
 /// (the build then runs without it, with a line saying why)
@@ -69,8 +70,25 @@ pub fn namespace(dir: &Path) -> Option<(PathBuf, Vec<String>)> {
         eprintln!("x86sim: {e:#}");
         return None;
     }
+    // the host's root entry by entry (its symlinks as they are), and the Mac's /private: tmp, var and etc, which
+    // script phases name (openHAB's SwiftFormat / SwiftLint caches in /private/tmp)
+    let mut a: Vec<String> = vec![];
+    for e in std::fs::read_dir("/").ok()?.flatten() {
+        let (p, name) = (e.path(), e.file_name().to_string_lossy().into_owned());
+        match std::fs::read_link(&p) {
+            Ok(t) => a.extend(["--symlink".into(), t.display().to_string(), format!("/{name}")]),
+            Err(_) if p.is_dir() => a.extend(["--dev-bind".into(), p.display().to_string(), format!("/{name}")]),
+            Err(_) => {}
+        }
+    }
+    if !std::path::Path::new("/private").exists() {
+        a.extend(["--dir", "/private"].map(String::from));
+        for d in ["tmp", "var", "etc"] {
+            a.extend(["--symlink".into(), format!("/{d}"), format!("/private/{d}")]);
+        }
+    }
     // root in the namespace (binfmt_misc's register file is its root's); `tool binfmt` runs sweetpad as the user again
-    let mut a: Vec<String> = ["--dev-bind", "/", "/", "--uid", "0", "--gid", "0"].map(String::from).to_vec();
+    a.extend(["--uid", "0", "--gid", "0"].map(String::from));
     for (over, binds) in crate::dev::macos::overlays(dir)? {
         let over = over.display().to_string();
         a.extend(["--overlay-src".into(), over.clone(), "--tmp-overlay".into(), over]);
@@ -80,7 +98,7 @@ pub fn namespace(dir: &Path) -> Option<(PathBuf, Vec<String>)> {
     }
     a.extend(["--cap-add", "CAP_SYS_ADMIN", "--cap-add", "CAP_SETFCAP", "--die-with-parent", "--"].map(String::from));
     a.extend([tools::exe().display().to_string(), "tool".into(), "binfmt".into(), dir.join("macho").display().to_string()]);
-    let ok = Command::new(&bwrap).args(&a).args(["/bin/sh", "-c", "test -x /usr/bin/what && test -x /usr/libexec/PlistBuddy && test -e /proc/sys/fs/binfmt_misc/macho-x86_64 && echo 7 | grep -q '^\\d$'"]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+    let ok = Command::new(&bwrap).args(&a).args(["/bin/sh", "-c", "test -x /usr/bin/what && test -x /usr/libexec/PlistBuddy && test -d /private/tmp/ && test -e /proc/sys/fs/binfmt_misc/macho-x86_64 && echo 7 | grep -q '^\\d$'"]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
     if !ok {
         eprintln!("x86sim: bwrap cannot give Swift Build its namespace here (unprivileged user namespaces with overlayfs and binfmt_misc are needed); Core ML models and macOS programs in script phases will not build");
         return None;
@@ -137,6 +155,7 @@ fn fix_parameters(file: &Path, actool: Option<&Path>) -> Result<()> {
 ///   folder's frameworks; sweetpad puts it in Copy Bundle Resources. Provenance's app embeds the FFmpeg XCFrameworks of
 ///   its Dependencies folder that a package's binary targets name too: Swift Build embeds a package's framework only
 ///   when the app does not link it already, so without the link it plans the copy twice ("Unexpected duplicate tasks")
+/// - a package's deployment targets for the platforms it does not declare follow its iOS one (aligned_deployment_targets)
 fn fix_pif(pif: &Path) -> Result<()> {
     let Ok(mut doc) = std::fs::read(pif).map_err(anyhow::Error::from).and_then(|b| Ok(serde_json::from_slice::<serde_json::Value>(&b)?)) else { return Ok(()) };
     fn models(v: &serde_json::Value, out: &mut std::collections::HashSet<String>) {
@@ -231,6 +250,9 @@ fn fix_pif(pif: &Path) -> Result<()> {
                 changed = true;
             }
         }
+        if package {
+            changed |= aligned_deployment_targets(obj, &pif.with_extension("manifests"));
+        }
         if obj["type"] == "target" && obj.pointer("/contents/productReference/name").and_then(|n| n.as_str()) == Some("$(WRAPPER_NAME)") && obj.pointer("/contents/productTypeIdentifier").and_then(|t| t.as_str()) == Some("com.apple.product-type.framework") {
             let names: std::collections::BTreeSet<&str> = obj.pointer("/contents/buildConfigurations").and_then(|c| c.as_array()).into_iter().flatten().map(|c| c.pointer("/buildSettings/PRODUCT_NAME").and_then(|n| n.as_str()).unwrap_or("")).collect();
             if let Some(n) = names.first().filter(|n| names.len() == 1 && !n.is_empty() && !n.contains('$')).map(|n| format!("{n}.framework")) {
@@ -291,6 +313,70 @@ fn fix_pif(pif: &Path) -> Result<()> {
         std::fs::rename(&tmp, pif)?;
     }
     Ok(())
+}
+
+/// The platforms whose deployment target Xcode aligns with a package's iOS one: (manifest name, setting, the SDK with
+/// the version map, the map)
+const ALIGNED: [(&str, &str, &str, &str); 3] = [
+    ("tvos", "TVOS_DEPLOYMENT_TARGET", "AppleTVSimulator", "iOS_tvOS"),
+    ("watchos", "WATCHOS_DEPLOYMENT_TARGET", "WatchSimulator", "iOS_watchOS"),
+    ("visionos", "XROS_DEPLOYMENT_TARGET", "XRSimulator", "iOS_visionOS"),
+];
+
+fn version(v: &str) -> Vec<u64> {
+    v.split('.').map(|x| x.parse().unwrap_or(0)).collect()
+}
+
+/// IOS on another platform by the SDK's version map (its greatest iOS version up to IOS), as Xcode aligns versions
+/// (iOS 17.6: tvOS 17.6, watchOS 10.6, visionOS 1.2)
+fn aligned(sdk: &str, map: &str, ios: &str) -> Option<String> {
+    let path = super::sweetpad::sdk_bundle().ok()?.join(format!("Developer/Platforms/{sdk}.platform/Developer/SDKs/{sdk}.sdk/SDKSettings.json"));
+    let settings: serde_json::Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let map = settings["VersionMap"][map].as_object()?;
+    map.iter().filter(|(k, _)| version(k) <= version(ios)).max_by_key(|(k, _)| version(k)).and_then(|(_, v)| v.as_str()).map(String::from)
+}
+
+/// A package project's deployment targets for tvOS, watchOS and visionOS when its manifest does not declare them, as
+/// Xcode's package description has them: aligned with its iOS one (`.iOS(.v17)` alone: tvOS 17.0, watchOS 10.0), where
+/// SwiftPM's (sweetpad's) has the oldest each SDK supports (Xcode's build delegate answers SwiftPM's
+/// suggestAlignedPlatformVersionGiveniOSVersion, the command line's answers none). The manifest (`swift package
+/// dump-package`, its cache in SCRATCH) is read only when that would raise one; true when it changed the project
+fn aligned_deployment_targets(obj: &mut serde_json::Value, scratch: &Path) -> bool {
+    let Some(dir) = obj.pointer("/contents/path").and_then(|p| p.as_str()).and_then(|p| Path::new(p).parent()).map(Path::to_path_buf) else { return false };
+    let Some(configs) = obj.pointer_mut("/contents/buildConfigurations").and_then(|c| c.as_array_mut()) else { return false };
+    let raise: Vec<(usize, &str, String)> = configs
+        .iter()
+        .enumerate()
+        .flat_map(|(i, c)| {
+            let s = &c["buildSettings"];
+            let ios = s["IPHONEOS_DEPLOYMENT_TARGET"].as_str().unwrap_or("").to_string();
+            ALIGNED.iter().filter_map(move |(_, key, sdk, map)| {
+                let v = aligned(sdk, map, &ios).filter(|v| s[*key].as_str().is_some_and(|now| version(v) > version(now)))?;
+                Some((i, *key, v))
+            })
+        })
+        .collect();
+    if raise.is_empty() {
+        return false;
+    }
+    let out = std::process::Command::new(crate::dev::shims::toolchain().join("swift"))
+        .args(["package", "dump-package", "--package-path"])
+        .arg(&dir)
+        .arg("--scratch-path")
+        .arg(scratch)
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output();
+    let Some(manifest) = out.ok().filter(|o| o.status.success()).and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok()) else { return false };
+    let declared: Vec<&str> = manifest["platforms"].as_array().into_iter().flatten().filter_map(|p| p["platformName"].as_str()).collect();
+    let mut changed = false;
+    for (i, key, v) in raise {
+        if !ALIGNED.iter().any(|(name, k, ..)| *k == key && declared.contains(name)) {
+            configs[i]["buildSettings"][key] = v.into();
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// Moves the XCFrameworks (file references XCFWS) in the target OBJ's Copy Bundle Resources phase to its Link Binary
@@ -754,6 +840,14 @@ pub fn codesign_lines(argv: Vec<OsString>) -> Result<i32> {
     // the nested code first, innermost first, with the same options but the entitlements (the outer code's), then the
     // code named
     let (nested, args) = deep(&args);
+    // a bundle is signed once its content is final: what a Mac's disk would have made one entry by now is made one
+    if args.iter().any(|a| a == "--sign" || a == "-s") {
+        for code in nested.iter().map(|(c, _)| c.clone()).chain(args.iter().filter(|a| !a.starts_with('-')).map(PathBuf::from)) {
+            if code.is_dir() && !code.is_symlink() {
+                merge_case_twins(&code);
+            }
+        }
+    }
     for (code, opts) in nested {
         let rc = Command::new(&exe).args(&opts).arg(&code).status()?.code().unwrap_or(1);
         if rc != 0 {
@@ -765,6 +859,59 @@ pub fn codesign_lines(argv: Vec<OsString>) -> Result<i32> {
         after.iter().for_each(|l| eprintln!("{l}"));
     }
     Ok(rc)
+}
+
+/// Entries of DIR (and below) whose names differ only in case made one, as a Mac's case-insensitive disk has them:
+/// there a build's second "zh-Hant.lproj" (a string catalog's) is written into the first "zh-hant.lproj" (copied from
+/// a target's sources), here they were two folders, and an install's copy into the simulator stopped at the second
+/// ("File exists"). The entry made first keeps its name (on a Mac the later writes go into it), folders merge, and of
+/// two files the one written last is kept, as the later write replaced the content. Nested code (a bundle with its own
+/// signature) is left alone: it was signed, its twins made one, before the bundle around it
+fn merge_case_twins(dir: &Path) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let mut groups: std::collections::BTreeMap<String, Vec<PathBuf>> = Default::default();
+    for e in rd.flatten() {
+        groups.entry(e.file_name().to_string_lossy().to_lowercase()).or_default().push(e.path());
+    }
+    let born = |p: &Path| p.symlink_metadata().and_then(|m| m.created().or_else(|_| m.modified())).ok();
+    let written = |p: &Path| p.symlink_metadata().and_then(|m| m.modified()).ok();
+    for (_, mut twins) in groups {
+        twins.sort_by_key(|p| (born(p), p.clone()));
+        let keep = twins.remove(0);
+        for t in twins {
+            let (kd, td) = (keep.is_dir() && !keep.is_symlink(), t.is_dir() && !t.is_symlink());
+            if kd && td {
+                merge_into(&t, &keep);
+            } else if !kd && !td {
+                if written(&t) > written(&keep) {
+                    let _ = std::fs::rename(&t, &keep);
+                } else {
+                    let _ = std::fs::remove_file(&t);
+                }
+            }
+        }
+        if keep.is_dir() && !keep.is_symlink() && !keep.join("_CodeSignature").is_dir() {
+            merge_case_twins(&keep);
+        }
+    }
+}
+
+/// FROM's entries moved into the folder INTO (the same name in both: folders merged, the file written last kept),
+/// FROM removed. Names that differ in case land side by side: merge_case_twins makes them one after
+fn merge_into(from: &Path, into: &Path) {
+    let written = |p: &Path| p.symlink_metadata().and_then(|m| m.modified()).ok();
+    for e in std::fs::read_dir(from).into_iter().flatten().flatten() {
+        let (src, to) = (e.path(), into.join(e.file_name()));
+        if to.symlink_metadata().is_err() {
+            let _ = std::fs::rename(&src, &to);
+        } else if src.is_dir() && !src.is_symlink() && to.is_dir() && !to.is_symlink() {
+            merge_into(&src, &to);
+        } else if written(&src) > written(&to) {
+            let _ = std::fs::remove_dir_all(&to).or_else(|_| std::fs::remove_file(&to));
+            let _ = std::fs::rename(&src, &to);
+        }
+    }
+    let _ = std::fs::remove_dir_all(from);
 }
 
 /// codesign's arguments without --deep, and with --deep the nested code of each bundle named, innermost first, each
@@ -1006,6 +1153,58 @@ pub fn fastlane_main(argv: Vec<OsString>) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn case_twins_made_one_as_on_a_mac() {
+        let d = std::env::temp_dir().join(format!("x86sim-twins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let w = |p: &str, s: &str| {
+            std::fs::create_dir_all(d.join(p).parent().unwrap()).unwrap();
+            std::fs::write(d.join(p), s).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        };
+        // made first: the widget's zh-hant.lproj, then the catalog's zh-Hant.lproj (a later write of the same file)
+        w("A.app/zh-hant.lproj/Intents.strings", "intents");
+        w("A.app/zh-hant.lproj/Same.strings", "old");
+        w("A.app/zh-Hant.lproj/Localizable.strings", "loc");
+        w("A.app/zh-Hant.lproj/Same.strings", "new");
+        w("A.app/Readme.txt", "first");
+        w("A.app/README.txt", "second");
+        // nested code, signed already: left as it is
+        w("A.app/PlugIns/W.appex/_CodeSignature/CodeResources", "");
+        w("A.app/PlugIns/W.appex/x.lproj/a", "1");
+        w("A.app/PlugIns/W.appex/X.lproj/b", "2");
+        merge_case_twins(&d.join("A.app"));
+        let mut names: Vec<String> = walk(&d.join("A.app"));
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "PlugIns/W.appex/X.lproj/b",
+                "PlugIns/W.appex/_CodeSignature/CodeResources",
+                "PlugIns/W.appex/x.lproj/a",
+                "Readme.txt",
+                "zh-hant.lproj/Intents.strings",
+                "zh-hant.lproj/Localizable.strings",
+                "zh-hant.lproj/Same.strings"
+            ]
+        );
+        assert_eq!(std::fs::read_to_string(d.join("A.app/zh-hant.lproj/Same.strings")).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(d.join("A.app/Readme.txt")).unwrap(), "second");
+        std::fs::remove_dir_all(&d).unwrap();
+
+        fn walk(root: &Path) -> Vec<String> {
+            let mut v = vec![];
+            for e in std::fs::read_dir(root).unwrap().flatten() {
+                if e.path().is_dir() {
+                    v.extend(walk(&e.path()).into_iter().map(|s| format!("{}/{s}", e.file_name().to_string_lossy())));
+                } else {
+                    v.push(e.file_name().to_string_lossy().into_owned());
+                }
+            }
+            v
+        }
+    }
 
     #[test]
     fn provisioning_like_xcode() {
