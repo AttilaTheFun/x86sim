@@ -443,6 +443,30 @@ fn parameter(m: &Module, owner: &Value, p: &Value, uts: &[(String, String)]) -> 
 
 const WIDGET: &str = "com.apple.link.systemProtocol.WidgetConfiguration";
 
+/// The AppIntents protocols an intent conforms to that Xcode 27.2 records as system protocols
+/// (`com.apple.link.systemProtocol.<name>`); SystemIntent and DeprecatedAppIntent have none
+const SYSTEM_PROTOCOLS: [(&str, &str); 8] = [
+    ("AppIntents.AudioPlaybackIntent", "AudioStarting"),
+    ("AppIntents.AudioRecordingIntent", "AudioRecording"),
+    ("AppIntents.LiveActivityIntent", "SessionStarting"),
+    ("AppIntents.ForegroundContinuableIntent", "ForegroundContinuable"),
+    ("AppIntents.ProgressReportingIntent", "ProgressReporting"),
+    ("AppIntents.CameraCaptureIntent", "CameraCapture"),
+    ("AppIntents.PushToTalkTransmissionIntent", "PushToTalkTransmission"),
+    ("AppIntents.UndoableIntent", "Undoable"),
+];
+
+/// An intent's system protocols, in the order of its conformances (Xcode's order changes from run to run)
+fn system_protocols(e: &Value, widget: bool) -> Vec<String> {
+    let mut v: Vec<String> = widget.then(|| WIDGET.to_string()).into_iter().collect();
+    for c in e["conformances"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+        if let Some((_, n)) = SYSTEM_PROTOCOLS.iter().find(|(p, _)| *p == c) {
+            v.push(format!("com.apple.link.systemProtocol.{n}"));
+        }
+    }
+    v
+}
+
 fn output_metadata(m: &Module, e: &Value) -> Result<(i64, Option<Value>)> {
     let r = alias(e, "PerformResult").with_context(|| format!("{}: no PerformResult in const values", st(e, "typeName")))?;
     if st(r, "substitutedTypeName") == "Swift.Never" {
@@ -540,7 +564,10 @@ fn action(m: &Module, e: &Value, uts: &[(String, String)]) -> Result<Value> {
     let name = st(e, "typeName");
     let widget = Module::conforms(e, "AppIntents.WidgetConfigurationIntent");
     let (discoverable, explicit) = bool_value(e, "isDiscoverable", !widget)?;
-    let (open_app, _) = bool_value(e, "openAppWhenRun", false)?;
+    let camera = Module::conforms(e, "AppIntents.CameraCaptureIntent");
+    // (a camera capture intent opens its app unless it says otherwise; a foreground-continuable one has mode 8)
+    let (open_app, _) = bool_value(e, "openAppWhenRun", camera)?;
+    let modes = if open_app { 2 } else if Module::conforms(e, "AppIntents.ForegroundContinuableIntent") { 8 } else { 1 };
     let auth = static_value(e, "authenticationPolicy")?;
     let (flags, output) = output_metadata(m, e)?;
     let params: Vec<Value> = e["properties"].as_array().into_iter().flatten().filter(|p| is_parameter(p, "AppIntents.IntentParameter")).map(|p| parameter(m, e, p, uts)).collect::<Result<_>>()?;
@@ -551,14 +578,15 @@ fn action(m: &Module, e: &Value, uts: &[(String, String)]) -> Result<Value> {
         Some("requiresLocalDeviceAuthentication") => 2,
         Some(p) => bail!("{name}: unsupported authenticationPolicy {p}"),
     };
-    let proto = if widget { json!([WIDGET, {"empty": {}}]) } else { json!([]) };
+    let protos = system_protocols(e, widget);
+    let proto: Vec<Value> = protos.iter().flat_map(|p| [json!(p), json!({"empty": {}})]).collect();
     let mut out = json!({
         "assistantDefinedSchemaTraits": [], "assistantDefinedSchemas": [], "authenticationPolicy": auth_v, "availabilityAnnotations": availability(e)?,
         "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": name, "identifier": short(name), "isAuthPolExplicit": auth.is_some(),
         "isDiscoverable": discoverable, "mangledTypeName": e["mangledTypeName"], "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {},
         "mangledTypeNameV2": e["mangledTypeName"], "openAppWhenRun": open_app, "outputFlags": flags, "parameters": params, "presentationStyle": 0,
-        "requiredCapabilities": [], "supportedModes": if open_app { 2 } else { 1 }, "systemProtocolMetadata": proto, "systemProtocolMetadataV2": proto,
-        "systemProtocols": if widget { json!([WIDGET]) } else { json!([]) }, "title": localized_node(title, &format!("{name}.title"))?,
+        "requiredCapabilities": [], "supportedModes": modes, "systemProtocolMetadata": proto, "systemProtocolMetadataV2": proto,
+        "systemProtocols": protos, "title": localized_node(title, &format!("{name}.title"))?,
         "typeSpecificMetadata": [], "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": if explicit { discoverable } else { true }},
     });
     if let Some(o) = output {
@@ -1671,6 +1699,75 @@ mod tests {
         std::fs::remove_dir_all(&res).unwrap();
         let empty = "{\n  \"source\" : \"ExtractedAppShortcutsMetadata\",\n  \"tables\" : {\n\n  },\n  \"version\" : 2\n}";
         assert_eq!(String::from_utf8(stringsdata(None, None).unwrap()).unwrap(), empty);
+    }
+
+    /// System protocols (AudioPlaybackIntent -> AudioStarting, ...), supported modes and openAppWhenRun of intents that
+    /// adopt AppIntents' system intent protocols, as Xcode 27.2's appintentsmetadataprocessor writes them (sysproto/
+    /// actions.json, from its extract.actionsdata; the protocols' order changes from run to run there)
+    #[test]
+    fn system_protocols_as_xcode() {
+        let d = crate::aot::repo_root().join("tests/dev/fixtures/appintentsmeta/sysproto");
+        let want: Value = serde_json::from_slice(&std::fs::read(d.join("actions.json")).unwrap()).unwrap();
+        let out = std::env::temp_dir().join(format!("x86sim-ai-sysproto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let o = Opts {
+            module_name: "Probe".into(),
+            bundle_identifier: "org.example.Probe".into(),
+            output: out.clone(),
+            const_values: vec![d.join("Probe.swiftconstvalues")],
+            xcode_version: "27A266a".into(),
+            platform_family: "iOS".into(),
+            ..Default::default()
+        };
+        run(&o).unwrap();
+        let got: Value = serde_json::from_slice(&std::fs::read(out.join("Metadata.appintents/extract.actionsdata")).unwrap()).unwrap();
+        std::fs::remove_dir_all(&out).unwrap();
+        let sorted = |v: &Value| {
+            let mut s: Vec<String> = v.as_array().unwrap().iter().map(|x| x.to_string()).collect();
+            s.sort();
+            s
+        };
+        let want = want.as_object().unwrap();
+        assert_eq!(got["actions"].as_object().unwrap().len(), want.len());
+        for (k, w) in want {
+            let a = &got["actions"][k];
+            assert_eq!(sorted(&a["systemProtocols"]), sorted(&w["systemProtocols"]), "{k}");
+            assert_eq!(a["supportedModes"], w["supportedModes"], "{k}");
+            assert_eq!(a["openAppWhenRun"], w["openAppWhenRun"], "{k}");
+            let m = a["systemProtocolMetadata"].as_array().unwrap();
+            assert_eq!(m.len(), 2 * w["systemProtocols"].as_array().unwrap().len(), "{k}");
+            assert!(m.chunks(2).all(|p| p[0].is_string() && p[1] == json!({"empty": {}})), "{k}");
+            assert_eq!(a["systemProtocolMetadataV2"], a["systemProtocolMetadata"], "{k}");
+        }
+    }
+
+    /// A bundle with no locale at all (no .lproj, no CFBundleDevelopmentRegion): root.ssu.yaml with empty training
+    /// corpuses (as Xcode 27.2 writes it) and no archive
+    #[test]
+    fn training_without_locales() {
+        let Some(ssu) = std::env::var_os("SSU_RESOURCES").map(PathBuf::from).or_else(|| {
+            let mut v = super::super::glob_dir(&crate::dev::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.SiriSSUKitModel");
+            v.pop()
+        }) else {
+            eprintln!("SKIP: no SiriSSUKitModel resources");
+            return;
+        };
+        let min = crate::aot::repo_root().join("tests/dev/fixtures/appintentsmeta/min");
+        let dir = std::env::temp_dir().join(format!("x86sim-ai-nolocale-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (app, meta) = (dir.join("App.app"), dir.join("App.app/Metadata.appintents"));
+        std::fs::create_dir_all(&meta).unwrap();
+        let mut info = plist::Value::from_file(min.join("Info.plist")).unwrap();
+        info.as_dictionary_mut().unwrap().remove("CFBundleDevelopmentRegion");
+        info.to_file_xml(app.join("Info.plist")).unwrap();
+        let data: Value = serde_json::from_slice(&std::fs::read(min.join("golden/Metadata.appintents/extract.actionsdata")).unwrap()).unwrap();
+        let t = Training { product: &app, metadata: &meta, temp_dir: None, bundle_id: "org.example.IntentFixture", info_plist: &app.join("Info.plist"), ssu_resources: Some(&ssu), timestamp: Some(0) };
+        let r = train(&t, &data).unwrap().unwrap();
+        assert!(r.archives.is_empty());
+        let yaml = std::fs::read_to_string(meta.join("root.ssu.yaml")).unwrap();
+        assert!(yaml.contains("      corpuses:\n        training: []\n"), "{yaml}");
+        assert!(!yaml.contains("locale:"), "{yaml}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// The fork's tests/appintentsmeta goldens: Xcode 27.0's Metadata.appintents, byte for byte (SSU_RESOURCES:

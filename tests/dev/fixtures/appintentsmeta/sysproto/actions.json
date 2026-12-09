@@ -1,0 +1,93 @@
+{
+ "I_AudioPlaybackIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.AudioStarting"
+  ]
+ },
+ "I_AudioRecordingIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.AudioRecording"
+  ]
+ },
+ "I_Both": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.AudioStarting",
+   "com.apple.link.systemProtocol.SessionStarting"
+  ]
+ },
+ "I_CameraCaptureIntent": {
+  "openAppWhenRun": true,
+  "supportedModes": 2,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.CameraCapture"
+  ]
+ },
+ "I_DeprecatedAppIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": []
+ },
+ "I_ForegroundContinuableIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 8,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.ForegroundContinuable"
+  ]
+ },
+ "I_LiveActivityIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.SessionStarting"
+  ]
+ },
+ "I_Open": {
+  "openAppWhenRun": true,
+  "supportedModes": 2,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.AudioStarting"
+  ]
+ },
+ "I_ProgressReportingIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.ProgressReporting"
+  ]
+ },
+ "I_PushToTalkTransmissionIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.PushToTalkTransmission"
+  ]
+ },
+ "I_Rev": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.Undoable",
+   "com.apple.link.systemProtocol.AudioRecording",
+   "com.apple.link.systemProtocol.AudioStarting",
+   "com.apple.link.systemProtocol.SessionStarting"
+  ]
+ },
+ "I_SystemIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": []
+ },
+ "I_UndoableIntent": {
+  "openAppWhenRun": false,
+  "supportedModes": 1,
+  "systemProtocols": [
+   "com.apple.link.systemProtocol.Undoable"
+  ]
+ }
+}

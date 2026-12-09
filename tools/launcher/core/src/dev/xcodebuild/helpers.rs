@@ -1068,6 +1068,13 @@ pub fn nltraining_main(argv: Vec<OsString>) -> Result<i32> {
     r.log.iter().for_each(|l| log_line(TOOL, l));
     // the archiving progress bar, as it reaches a log: carriage returns, then the archives made
     let n = r.archives.len();
+    if n == 0 {
+        // no locale at all (no .lproj, no CFBundleDevelopmentRegion): Xcode 27.2's tool keeps root.ssu.yaml (with empty
+        // training corpuses), archives nothing, says so and still succeeds
+        std::io::stdout().write_all(b"Archiving all locales.\n")?;
+        log_line(TOOL, "error: Could not archive SSU artifacts. Check build log.");
+        return Ok(0);
+    }
     let bar = |i: usize| format!("\r[{}{}] {}% ", "\u{1f062}".repeat(60 * i / n), "-".repeat(60 - 60 * i / n), 100 * i / n);
     let mut out = String::from("Archiving all locales.\n");
     for (i, (l, _, _)) in r.archives.iter().enumerate() {
