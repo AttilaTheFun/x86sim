@@ -185,6 +185,12 @@ returns points by default; `marks=true` / `marks=actionable` (and `ocr=true` for
 marked image with the snapshot's text, `target=@e7` the crop. When working from an image, ask for marks: each tag is
 the ref to `tap`. The browser page's Capture group has "With marks" too.
 
+Playing a game over MCP: `screenshot format=jpeg` (an eighth of the PNG for a 3D frame), `region=[x, y, w, h]` (points)
+for the part that matters, 15-30 ms a shot when no action just happened (right after one it waits for the screen to
+settle; `settle=false` never waits); `wait seconds=N` lets the game run between inputs (also as a `batch` step);
+`app_logs translator=200 filter="signal"` reads the translator's log of the app's run; `sim_system action=unlock`
+gets past the Lock Screen.
+
 ## 5. Clean, repeatable screenshots
 
 ```sh
@@ -363,7 +369,7 @@ up only if the app sets `isInspectable = true` (as on Apple's simulator); Safari
 ## MCP
 
 The same features are MCP tools (`x86sim mcp`, stdio): `snapshot`, `tap`, `type`, `fill`, `set_value`, `drag`, `expect`, `batch`, `wait_for`, `sim_delete`, `app_state`, `sim_record_video` (`action=start|stop|status`), `screenshot`,
-`app_install`, `app_launch` (`args`, `env`), `pinch`, `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `xctest_run`, `web_eval`, `phone_take`, `share_start`, `sim_ui`, `app_logs`, `dev_run`, `ax_audit`, `profile_start`, `net_log`, `sim_gpu`, `sim_translator` and the rest (123 tools;
+`app_install`, `app_launch` (`args`, `env`), `pinch`, `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `xctest_run`, `web_eval`, `phone_take`, `share_start`, `sim_ui`, `app_logs`, `dev_run`, `ax_audit`, `profile_start`, `net_log`, `sim_gpu`, `sim_translator`, `wait` and the rest (125 tools;
 docs/AGENT-TOOLS.md lists them by group). Tools that act on a device take `phone`.
 
 ```sh

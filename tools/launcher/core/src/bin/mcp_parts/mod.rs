@@ -70,7 +70,8 @@ mod tests {
         let e = b(json!([{"tool": "tap", "x": "ten", "y": 3}])).unwrap();
         assert!(e.starts_with("tap (batch step 1): x: \"ten\" is not a number;"), "{e}");
         assert!(b(json!([{"tool": "wait", "seconds": 1}, {"tool": "nope"}])).unwrap().starts_with("nope (batch step 2): no such tool;"));
-        assert!(b(json!([{"tool": "pinch", "scale": 2}])).unwrap().contains("no argument \"scale\""));
+        assert!(b(json!([{"tool": "pinch", "zoom": 2}])).unwrap().contains("no argument \"zoom\""));
+        assert_eq!(b(json!([{"tool": "pinch", "scale": 0.5}])), None);
         // a type given as a list ("boolean" or "string") takes either
         assert_eq!(b(json!([{"tool": "screenshot", "marks": "actionable"}, {"tool": "screenshot", "marks": true}])), None);
     }
@@ -145,8 +146,8 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "direction": {"type": "string", "enum": ["up", "down", "left", "right"]}, "max_steps": {"type": "integer"}, "after": after}, "required": ["target"]}},
         {"name": "swipe", "description": "A quick swipe (with momentum): direction up/down/left/right from the middle of the screen, or a system gesture: home (up from the bottom edge), notifications, controlcenter, back (from the left edge); or from x1,y1 to x2,y2 in points over ms.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "direction": {"type": "string", "enum": ["up", "down", "left", "right", "home", "notifications", "controlcenter", "back"]}, "x1": {"type": "number"}, "y1": {"type": "number"}, "x2": {"type": "number"}, "y2": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
-        {"name": "pinch", "description": "A two-finger pinch (zoom a map, photo or web page): fingers on a line through the center (target as tap, or x and y in points; default the screen's middle), half their distance going from radius (default 60) to to_radius (larger zooms in, smaller zooms out; default radius*2.5) over ms (default 500). rotate: degrees the fingers turn (clockwise; a two-finger rotation, e.g. a map's heading; with to_radius = radius it only turns). iPhone and iPad.",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "radius": {"type": "number"}, "to_radius": {"type": "number"}, "rotate": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
+        {"name": "pinch", "description": "A two-finger pinch (zoom a map, photo or web page): fingers on a line through the center (target as tap, or x and y in points; default the screen's middle), half their distance going from radius (default 60) to to_radius (larger zooms in, smaller zooms out; default radius*2.5), or by scale (to_radius = radius * scale: 2 zooms in twice, 0.5 out) over ms (default 500). rotate: degrees the fingers turn (clockwise; a two-finger rotation, e.g. a map's heading; with to_radius = radius it only turns). iPhone and iPad.",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "radius": {"type": "number"}, "to_radius": {"type": "number"}, "scale": {"type": "number", "exclusiveMinimum": 0}, "rotate": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
         {"name": "wait_for", "description": "Wait until an element (target as tap: text matched exactly, then by prefix, then as a part of the label; @ref, id:...) is on screen, or with gone=true until it is not; timeout seconds (default 20). Wakes on every new frame (no fixed polling). Answers with the screen. To let time pass without waiting for anything, use wait.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "gone": {"type": "boolean"}, "timeout": {"type": "number"}}, "required": ["target"]}},
         {"name": "press", "description": "Press a hardware button (home, lock, side, volup, voldown, siri, action, ...; as sim_button) and answer with the screen after it.",
@@ -752,7 +753,12 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         }
         "pinch" => {
             let r1 = a["radius"].as_f64().unwrap_or(60.0);
-            let r2 = a["to_radius"].as_f64().unwrap_or(r1 * 2.5);
+            let r2 = match (a["to_radius"].as_f64(), a["scale"].as_f64()) {
+                (Some(r), _) => r,
+                (None, Some(k)) if k > 0.0 => r1 * k,
+                (None, Some(k)) => anyhow::bail!("scale {k}: more than 0 (2 zooms in, 0.5 out)"),
+                (None, None) => r1 * 2.5,
+            };
             let at = a["x"].as_f64().zip(a["y"].as_f64());
             let o = ax::pinch(&inst, a["target"].as_str(), at, (r1, r2), a["rotate"].as_f64().unwrap_or(0.0), a["ms"].as_u64().unwrap_or(500).min(10_000), after)?;
             return Ok(ax_answer(o));
