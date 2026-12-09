@@ -190,6 +190,11 @@ const MIN: &str = "com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.s
 // aborted ~40 min after boot, every boot. Apple's simulator runs rapportd (homed ~15 MB, seconds of CPU a day); with
 // rapportd booted out it does the same doubling. callservicesd, healthd, locationd, mediaremoted and sharingd look it
 // up too.
+// ShortcutsUI (iOS, visionOS; angel, on demand, as in Apple's 27.2 simulators; issue #233): the Shortcuts run UI, which
+// holds com.apple.shortcuts.view-service. BackgroundShortcutRunner shows the running progress through it as each
+// shortcut starts (WFUIPresenterLaunchAngelConnection), and without the job the endpoint was nil: the runner aborted
+// ("This process cannot connect to the view service endpoint.") and an App Shortcut tapped in Shortcuts or Spotlight never
+// ran its intent's perform() ("There was a problem running the shortcut", or nothing at all).
 const UI: &str = "com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd com.apple.SpringBoard
     com.apple.sleepd com.apple.TextInput.kbd com.apple.FileCoordination com.apple.usernotificationsd
     com.apple.InputUI com.apple.assistantd com.apple.assetsd com.apple.geod com.apple.navd com.apple.Maps.mapssyncd
@@ -211,7 +216,7 @@ const UI: &str = "com.apple.installcoordinationd com.apple.mobiletimerd com.appl
     com.apple.ScreenTimeAgent com.apple.dmd com.apple.videosubscriptionsd com.apple.managedappdistributiond
     com.apple.shazamd com.apple.backgroundassets.user com.apple.merchantd com.apple.itunescloudd
     com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd com.apple.intelligencecontextd
-    com.apple.akd com.apple.appstored com.apple.eligibilityd";
+    com.apple.akd com.apple.appstored com.apple.eligibilityd com.apple.ShortcutsUI";
 // eligibilityd (iOS since xctest-parity, as visionOS below): runs at boot until it has written
 // /var/db/eligibilityd/eligibility.plist (KeepAlive PathState), then exits, as in Apple's simulators. Without the file
 // every app's (and hosted test's) os_eligibility read logged "[library] load_eligibility_plist: Failed to open
@@ -391,7 +396,7 @@ const XR_UI: &str = "com.apple.togetherd com.apple.installcoordinationd com.appl
     com.apple.mediaanalysisd com.apple.mediaanalysisd.service com.apple.siriactionsd com.apple.managedassetsd
     com.apple.eligibilityd com.apple.telephonyutilities.callservicesd com.apple.videosubscriptionsd
     com.apple.shazamd com.apple.WebBookmarks.webbookmarksd com.apple.medialibraryd com.apple.backgroundassets.user
-    com.apple.itunescloudd com.apple.biomed com.apple.akd com.apple.intelligencecontextd";
+    com.apple.itunescloudd com.apple.biomed com.apple.akd com.apple.intelligencecontextd com.apple.ShortcutsUI";
 const XR_UI_SLIM: &str = "com.apple.backboardd com.apple.SurfBoard com.apple.vhmdd com.apple.wakeboardd com.apple.RealityEnvironment
     com.apple.TextInput.kbd com.apple.FileCoordination";
 // No fpsim2host on tvOS / watchOS: their FileProvider has no FPSimulatorSupportInterface (no Files app), so it exited 1
@@ -514,5 +519,10 @@ mod tests {
         assert!(!j.iter().any(|x| x.starts_with("com.x86sim.openurl") || x == "com.apple.backboardd"));
         let ios = list("ios", "arm64", "full", true, false);
         assert!(ios.contains(&"com.apple.chronod".into()) && ios.contains(&"com.apple.dasd".into()));
+        // #233: BackgroundShortcutRunner's progress UI (com.apple.shortcuts.view-service), else a shortcut never runs
+        for p in ["ios", "xros"] {
+            assert!(list(p, "arm64", "std", false, false).contains(&"com.apple.ShortcutsUI".into()), "{p}");
+        }
+        assert!(!list("tvos", "arm64-tvos", "std", false, false).contains(&"com.apple.ShortcutsUI".into()));
     }
 }
