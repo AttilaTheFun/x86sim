@@ -2178,8 +2178,34 @@ pub fn key_named(name: &str) -> Option<u32> {
     })
 }
 
-/// A key press with modifiers ("cmd+a", "shift+tab", "return")
-pub fn key(inst: &Instance, combo: &str, after: After) -> Result<Outcome> {
+/// What `key` does with its key: press it (held `hold_ms`, then let go), or only hold it down / let it up (a game
+/// that polls the keyboard's state walks while an arrow is down: down, wait, up)
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum KeyAction {
+    Press { hold_ms: u64 },
+    Down,
+    Up,
+}
+
+impl KeyAction {
+    /// MCP `action` (press | down | up) and `hold_ms` (press only; at most 10 s: longer holds are down, wait, up)
+    pub fn parse(action: Option<&str>, hold_ms: Option<u64>) -> Result<KeyAction> {
+        Ok(match (action.unwrap_or("press"), hold_ms) {
+            ("press", h) => {
+                let h = h.unwrap_or(30);
+                anyhow::ensure!(h <= 10_000, "hold_ms {h}: at most 10000 (hold longer with action=down, wait, action=up)");
+                KeyAction::Press { hold_ms: h }
+            }
+            ("down", None) => KeyAction::Down,
+            ("up", None) => KeyAction::Up,
+            ("down" | "up", Some(_)) => bail!("hold_ms is for action=press (down holds until action=up)"),
+            (o, _) => bail!("action {o:?}: press, down or up"),
+        })
+    }
+}
+
+/// A key press with modifiers ("cmd+a", "shift+tab", "return"); held down or let up alone with `KeyAction`
+pub fn key(inst: &Instance, combo: &str, action: KeyAction, after: After) -> Result<Outcome> {
     let before = last(inst);
     let parts: Vec<&str> = combo.split('+').collect();
     let (mods, k) = parts.split_at(parts.len() - 1);
@@ -2195,16 +2221,28 @@ pub fn key(inst: &Instance, combo: &str, after: After) -> Result<Outcome> {
     }
     let u = key_named(k[0]).ok_or_else(|| anyhow!("unknown key {:?}", k[0]))?;
     let mut h = Hid::new(&inst.sock);
-    for m in &mu {
-        h.key(true, *m);
+    if action != KeyAction::Up {
+        for m in &mu {
+            h.key(true, *m);
+        }
+        h.key(true, u);
     }
-    h.key(true, u);
-    std::thread::sleep(Duration::from_millis(30));
-    h.key(false, u);
-    for m in mu.iter().rev() {
-        h.key(false, *m);
+    if let KeyAction::Press { hold_ms } = action {
+        std::thread::sleep(Duration::from_millis(hold_ms));
     }
-    Ok(outcome(inst, format!("pressed key {combo}"), before, after))
+    if action != KeyAction::Down {
+        h.key(false, u);
+        for m in mu.iter().rev() {
+            h.key(false, *m);
+        }
+    }
+    let what = match action {
+        KeyAction::Press { hold_ms } if hold_ms > 30 => format!("pressed key {combo} for {hold_ms} ms"),
+        KeyAction::Press { .. } => format!("pressed key {combo}"),
+        KeyAction::Down => format!("key {combo} down (held until key action=up)"),
+        KeyAction::Up => format!("key {combo} up"),
+    };
+    Ok(outcome(inst, what, before, after))
 }
 
 /// Scroll the content: `direction` is where the content goes into view (down = see what is below; the finger moves
@@ -2818,6 +2856,18 @@ mod tests {
 
     fn el(r: &str, pid: u32, oid: &str, role: &str, label: &str, y: f64) -> El {
         El { r: r.into(), pid, oid: oid.into(), role: role.into(), label: Some(label.into()), app: "a".into(), layer: "app".into(), frame: [0.0, y, 100.0, 40.0], enabled: true, ..Default::default() }
+    }
+
+    /// key's action and hold_ms: a press held for a while, or down / up alone (games that poll the keyboard)
+    #[test]
+    fn key_actions() {
+        assert_eq!(KeyAction::parse(None, None).unwrap(), KeyAction::Press { hold_ms: 30 });
+        assert_eq!(KeyAction::parse(Some("press"), Some(800)).unwrap(), KeyAction::Press { hold_ms: 800 });
+        assert_eq!(KeyAction::parse(Some("down"), None).unwrap(), KeyAction::Down);
+        assert_eq!(KeyAction::parse(Some("up"), None).unwrap(), KeyAction::Up);
+        assert!(KeyAction::parse(Some("down"), Some(500)).is_err());
+        assert!(KeyAction::parse(Some("press"), Some(60_000)).unwrap_err().to_string().contains("action=down"));
+        assert!(KeyAction::parse(Some("hold"), None).is_err());
     }
 
     #[test]

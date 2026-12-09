@@ -40,6 +40,8 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
   element the app has loaded but scrolled out of view is scrolled into view before it is tapped.
 - **Typing** inserts text into the focused field as the software keyboard does, so any characters work (`clear`
   empties the field first, `submit` presses return). `keys=true` presses hardware keys instead.
+- **Holding a key**: `key` presses a hardware key; `hold_ms` holds it that long, `action=down` holds it until
+  `action=up` (a game that reads the keyboard's state, such as Unity's `Input.GetAxis`, moves while it is held).
 - **`wait_for`** returns when a target appears (or, with `gone`, disappears). It checks again on every new
   frame rather than polling on a timer. **`wait`** only lets `seconds` pass (a game playing on between inputs, a pause
   between batch steps); it can be cancelled like other long calls.

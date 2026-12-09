@@ -138,8 +138,8 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
         {"name": "type", "description": "Type text into the focused field (or pass target: it is tapped, then the text waits up to 2 s for that field to have the focus; it is an error when the focus is elsewhere), as the software keyboard does: any characters. The answer names the field that got the text and its value now. clear: empty the field first; submit: press the Return key after. A newline in text is a Return key press too (it submits a single-line field or web form, and is a new line in a multi-line text view). keys=true: hardware key presses instead (US layout; for games / key handlers).",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "text": {"type": "string"}, "target": {"type": "string"}, "clear": {"type": "boolean"}, "submit": {"type": "boolean"}, "keys": {"type": "boolean"}, "after": after}, "required": ["text"]}},
-        {"name": "key", "description": "Press a key on the hardware keyboard: return, tab, escape, delete, space, up, down, left, right, home, end, pageup, pagedown, a character, or a combination such as cmd+a, shift+tab.",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "key": {"type": "string"}, "after": after}, "required": ["key"]}},
+        {"name": "key", "description": "Press a key on the hardware keyboard: return, tab, escape, delete, space, up, down, left, right, home, end, pageup, pagedown, a character, or a combination such as cmd+a, shift+tab. hold_ms holds it that long (a game that reads the keyboard's state moves while an arrow is held); action=down holds it until action=up (with wait between: walking in a platformer).",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "key": {"type": "string"}, "action": {"type": "string", "enum": ["press", "down", "up"], "description": "press (default): down then up; down: held until a key action=up of the same key"}, "hold_ms": {"type": "integer", "description": "press: how long the key is held (default 30, at most 10000)"}, "after": after}, "required": ["key"]}},
         {"name": "scroll", "description": "Scroll content precisely (no fling): direction is where you want to see more (down = content below comes up), amount in screens (default 0.5), optionally inside an element (target).",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "direction": {"type": "string", "enum": ["up", "down", "left", "right"]}, "amount": {"type": "number"}, "target": {"type": "string"}, "after": after}, "required": ["direction"]}},
         {"name": "scroll_to", "description": "Scroll until an element (target as tap) is on screen: an element the app already has is scrolled into view directly, else the content is scrolled in direction (default down) until it shows or stops moving.",
@@ -735,7 +735,10 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             let o = x86sim_core::axact::type_into(&inst, a["target"].as_str(), a["text"].as_str().unwrap_or(""), a["clear"].as_bool().unwrap_or(false), a["submit"].as_bool().unwrap_or(false), a["keys"].as_bool().unwrap_or(false), after)?;
             return Ok(ax_answer(o));
         }
-        "key" => return Ok(ax_answer(ax::key(&inst, a["key"].as_str().unwrap_or(""), after)?)),
+        "key" => {
+            let act = ax::KeyAction::parse(a["action"].as_str(), a["hold_ms"].as_u64())?;
+            return Ok(ax_answer(ax::key(&inst, a["key"].as_str().unwrap_or(""), act, after)?));
+        }
         "scroll" => {
             let o = ax::scroll(&inst, a["direction"].as_str().unwrap_or("down"), a["amount"].as_f64().unwrap_or(0.5), a["target"].as_str(), after)?;
             return Ok(ax_answer(o));

@@ -90,6 +90,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
     let dynamic_type = flag("--dynamic-type");
     let ocr = flag("--ocr");
     let compact = flag("--compact");
+    let (kdown, kup) = (flag("--down"), flag("--up"));
     let mut opt = |name: &str| crate::x86sim_parts::args::opt(&mut args, name);
     let phone = opt("--phone").or_else(|| opt("-p"));
     let after_s = opt("--after");
@@ -248,7 +249,8 @@ fn run(mut args: Vec<String>) -> Result<()> {
         }
         "key" => {
             need("a key")?;
-            print(ax::key(&inst, &rest, after)?)
+            let act = ax::KeyAction::parse(Some(if kdown { "down" } else if kup { "up" } else { "press" }), ms.and_then(|m| m.parse().ok()))?;
+            print(ax::key(&inst, &rest, act, after)?)
         }
         "scroll" => {
             let d = args.first().cloned().unwrap_or_else(|| "down".into());
