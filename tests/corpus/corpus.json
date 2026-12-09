@@ -2081,6 +2081,33 @@
    },
    "alive_s": 90,
    "note": "Unity 6000.3.9f1 (Linux editor, iOS Build Support, an activated licence), IL2CPP device build converted at install as #231's app; SoccerTwos plays by itself (Inference Engine agents). The churn script makes the GC run every few seconds with ~120 threads"
+  },
+  {
+   "id": "unity-endless-runner",
+   "repo": "https://github.com/Unity-Technologies/EndlessRunnerSampleGame",
+   "commit": "8a11421d45637c1565508c55548b959a1a58ace8",
+   "license": "none stated (Unity sample project, no licence file)",
+   "dir": "",
+   "scheme": "",
+   "device": "iphone",
+   "tier": 3,
+   "kind": "unity",
+   "frameworks": [
+    "Metal",
+    "UIKit",
+    "StoreKit",
+    "WebKit",
+    "AVFoundation"
+   ],
+   "extensions": [],
+   "prep": [
+    "run:\"$CORPUS/unity/unity-prep.sh\" . 6000.3.9f1 - --incremental-gc --churn --add X86SimRunnerAutoplay.cs --add Editor/X86SimAddressables.cs --define URP_COMPATIBILITY_MODE --bundle-id com.unity.trashdash --drop com.unity.asset-store-tools --drop com.unity.collab-proxy --drop com.unity.ide.vscode --embed com.unity.ads@3.7.5 --sed Packages/com.unity.ads/Runtime/Advertisement/Platform/Editor/Placeholder.cs 's/ScreenOrientation\\.Landscape\\b/ScreenOrientation.LandscapeLeft/g'"
+   ],
+   "env": {
+    "X86SIM_UNITY_DEVICE": "1"
+   },
+   "alive_s": 90,
+   "note": "Trash Dash, upgraded from 2021.3 to Unity 6000.3.9f1 (as #231's app): IL2CPP device build converted at install; Addressables (characters, themes, loaded and released each run), Unity Ads 3.7.5 (static UnityAds.framework, embedded with one editor-only fix), IAP, Analytics, URP, audio. X86SimRunnerAutoplay.cs plays it by itself (runs, game over, loadout, again); the churn script makes the GC run every few seconds"
   }
  ]
 }
