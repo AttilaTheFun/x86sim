@@ -90,6 +90,23 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
     })())
 }
 
+/// A batch step's answer in its line: its first line, or for a tool that answers JSON (app_state, sim_button,
+/// sim_orientation, ...) its "text" summary (a line per process / value, joined), else the JSON on one line: the
+/// first line of pretty JSON is only "{".
+fn step_line(text: &str) -> String {
+    let t = text.trim();
+    if t.starts_with('{') {
+        if let Ok(v) = serde_json::from_str::<Value>(t) {
+            let s = match v.get("text").and_then(|x| x.as_str()) {
+                Some(s) => s.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("; "),
+                None => v.to_string(),
+            };
+            return if s.chars().count() > 300 { format!("{}...", s.chars().take(300).collect::<String>()) } else { s };
+        }
+    }
+    t.lines().next().unwrap_or("ok").to_string()
+}
+
 /// `batch`: each step through `run` (mcp.rs's dispatch: the step's tool and arguments; answers MCP content parts),
 /// one line per step, then the screen once. Some(parts) answers it, Err a failed step under stop_on_error.
 pub fn batch(a: &Value, run: &dyn Fn(&str, &Value) -> anyhow::Result<Vec<Value>>, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> anyhow::Result<Vec<Value>> {
@@ -124,7 +141,7 @@ pub fn batch(a: &Value, run: &dyn Fn(&str, &Value) -> anyhow::Result<Vec<Value>>
                 let text: Vec<&str> = parts.iter().filter(|p| p["type"] == "text").filter_map(|p| p["text"].as_str()).collect();
                 let text = text.join("\n");
                 // a snapshot asked for in the middle is kept whole; other steps by their first line
-                let shown = if tool == "snapshot" { text.trim_end().to_string() } else { text.lines().next().unwrap_or("ok").to_string() };
+                let shown = if tool == "snapshot" { text.trim_end().to_string() } else { step_line(&text) };
                 lines.push(format!("{}. {tool} ({ms} ms): {shown}", i + 1));
                 images.extend(parts.into_iter().filter(|p| p["type"] == "image"));
             }
@@ -152,4 +169,20 @@ pub fn batch(a: &Value, run: &dyn Fn(&str, &Value) -> anyhow::Result<Vec<Value>>
     let mut out = vec![json!({"type": "text", "text": o.text()})];
     out.extend(images);
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::step_line;
+
+    #[test]
+    fn batch_step_lines() {
+        assert_eq!(step_line("tapped (1,2) at (1,2)\nmore"), "tapped (1,2) at (1,2)");
+        // a JSON answer: its text summary, not "{"
+        let st = "{\n  \"apps\": [],\n  \"text\": \"com.a (A): running, pid 7 foreground\\n  last exit: SIGKILL\"\n}";
+        assert_eq!(step_line(st), "com.a (A): running, pid 7 foreground; last exit: SIGKILL");
+        // without one: the JSON on one line
+        assert_eq!(step_line("{\n  \"orientation\": \"portrait\",\n  \"phone\": \"p\"\n}"), r#"{"orientation":"portrait","phone":"p"}"#);
+        assert_eq!(step_line(""), "ok");
+    }
 }
