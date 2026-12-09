@@ -848,6 +848,7 @@ One device for tools: what the hub shows on a card.
 | `memory_mb` | number | always |  |
 | `model` | string | always |  |
 | `name` | string | always |  |
+| `oom` | string | optional | the kernel's OOM killer hit its boot (crate::oom): off, "lost at <time>: ..."; running, "OOM kill at ..." |
 | `os` | string | always | its OS version |
 | `path` | string | always |  |
 | `processes` | integer | always |  |

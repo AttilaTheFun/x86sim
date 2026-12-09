@@ -140,7 +140,9 @@ formats and what capture changes for an app: [protocols/NET.md](protocols/NET.md
 `phones_list` lists every device with its state, whether it reached the home screen, whether it hangs, and the GPU
 it renders on (`gpu_name`). At the home screen it also gives `input` ("ready", or why touches can't arrive) and
 `backboardd` (running or not); a device whose input socket is down or whose backboardd is gone is `unresponsive`,
-with the reason in `hung_reason`. `sim_add_device` / `sim_delete` create and delete devices, `sim_gpu` lists the host's
+with the reason in `hung_reason`. A device the kernel's OOM killer hit has `oom`: off, "lost at <time>: the host ran
+out of memory: the kernel's OOM killer killed its darlingserver ..." (also the error of every tool that finds it off);
+running, what was killed (an app's `app_state` last exit says so when it was that app). `sim_add_device` / `sim_delete` create and delete devices, `sim_gpu` lists the host's
 GPUs and sets a device's, `sim_translator` a device's translator settings (per program; [DEBUGGING.md](DEBUGGING.md#translator-settings-per-device)). `app_state` says what an app is doing (running, pid, foreground / background / suspended,
 memory, CPU, how its last run ended), `app_launch` fails with the reason when the app did not start or died at once
 (dyld's halts, abort reasons), and `app_terminate signal=kill` ends an app as a crash would.

@@ -49,6 +49,11 @@ device wins over the device's setting.
 Check what a running device got: `systemctl --user show x86sim-<pid>.scope -p MemoryMax -p CPUQuotaPerSecUSec`
 (the scope's name is in `systemctl --user list-units 'x86sim-*'`).
 
+The device's state dir keeps its scope's name (`var/run-a64-NAME/scope`) until x86Sim stops it. A device found off with
+it still there died another way: when the user journal says the kernel's OOM killer killed processes in that scope,
+`phones_list` (`oom`) and every tool that finds the device off say when, which process, and whether the host ran out of
+memory or the scope reached its `mem_max` (core `oom.rs`; the answer is kept in `oom.txt` beside it).
+
 Without a systemd user manager (no systemd, an ssh / container / `sudo -u` session) there is no scope: the per-device
 caps and `X86SIM_TOTAL_MEM_MAX` are not applied (a warning says so); the host-wide boot checks still are.
 

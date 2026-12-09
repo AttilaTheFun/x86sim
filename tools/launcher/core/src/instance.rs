@@ -376,6 +376,9 @@ pub struct Summary {
     /// at home: its backboardd runs (Apple's launchd_sim restarts it at once when it dies); None: not checked
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backboardd: Option<bool>,
+    /// the kernel's OOM killer hit its boot (crate::oom): off, "lost at <time>: ..."; running, "OOM kill at ..."
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub oom: Option<String>,
 }
 
 /// Every phone's state; samples CPU over `sample_ms` (0: memory and state only). Probes each phone's SpringBoard
@@ -473,6 +476,7 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
                 unavailable: i.unavailable.clone(),
                 input: input.map(|st| st.describe()),
                 backboardd: bbd,
+                oom: if matches!(s.phase, Phase::Off | Phase::Running) { crate::oom::note(&s.state_dir, s.phase == Phase::Running) } else { None },
             }
         })
         .collect()

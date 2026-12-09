@@ -2494,6 +2494,10 @@ pub fn device_off(inst: &Instance) -> Option<String> {
         let l = l.to_ascii_lowercase();
         ["error", "timed out", "failed", "abort", "fatal", "no such file", "not found"].iter().any(|w| l.contains(w))
     };
+    // the kernel's OOM killer took it: that is why, whatever its boot log says
+    if let Some(n) = crate::oom::note(&st.state_dir, false) {
+        return Some(format!("{}{OFF_MARK}: {n}", inst.name));
+    }
     let mut lines: Vec<String> = tail(&st.state_dir.join("lsim.out")).into_iter().chain(tail(&crate::instance::boot_log(inst))).filter(bad).collect();
     let n = lines.len();
     let last = lines.split_off(n.saturating_sub(3)).join(" | ");

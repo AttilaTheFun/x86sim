@@ -276,6 +276,13 @@
         "name": {
           "type": "string"
         },
+        "oom": {
+          "description": "the kernel's OOM killer hit its boot (crate::oom): off, \"lost at <time>: ...\"; running, \"OOM kill at ...\"",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "os": {
           "description": "its OS version",
           "type": "string"

@@ -202,6 +202,7 @@ pub fn stop(dev: &Path, st: &Path, prefix: &Path, keep_mtlvk: bool) -> Result<()
     let cfg = Cfg::load(&[])?;
     let darling = PathBuf::from(cfg.or("X86SIM_PREFIX", &root.join("darling-prefix").to_string_lossy())).join("bin/darling");
     let (dev, st) = (proc::realpath(dev), proc::realpath(st));
+    crate::oom::stopped(&st);
     container::stop(&darling, &dev, &st, prefix);
     stop_services(&st);
     if !keep_mtlvk {
@@ -808,7 +809,9 @@ impl Boot {
         let timeout = if self.keep { 86400 } else { self.secs + 5 };
         let me = crate::aot::bin();
         let argv = [me.as_os_str(), "ctl".as_ref(), "boot".as_ref(), "inner".as_ref()];
-        let mut c = container::scope(&|k| self.cfg.var(k), &format!("x86sim-{}", std::process::id()), &argv);
+        let unit = format!("x86sim-{}", std::process::id());
+        let mut c = container::scope(&|k| self.cfg.var(k), &unit, &argv);
+        crate::oom::record_scope(st, &unit);
         let log = std::fs::File::create(st.join("lsim.out"))?;
         c.env_clear().envs(&self.cfg.env).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
         let t = timeout.to_string();
