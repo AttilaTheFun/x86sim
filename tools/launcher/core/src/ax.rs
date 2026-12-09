@@ -2563,8 +2563,34 @@ pub fn screenshot(inst: &Instance, div: u32) -> Result<(Vec<u8>, u32, u32)> {
     Ok((png_rgb(&rgb, ow, oh)?, ow as u32, oh as u32))
 }
 
+/// The newest frame upright as RGB, scaled down by `div`, of a part of the screen when `r` = [x, y, width, height] in
+/// points (clipped to the screen): (pixels, width, height)
+pub fn screenshot_rgb(inst: &Instance, div: u32, r: Option<[f64; 4]>) -> Result<(Vec<u8>, usize, usize)> {
+    let sp = front_space(inst);
+    let (rgb, ow, oh, _) = upright_frame(inst, sp.rot, div)?;
+    let Some(r) = r else { return Ok((rgb, ow, oh)) };
+    // pixels per point of this picture
+    let k = if sp.size.0 > 0.0 { ow as f64 / sp.size.0 } else { 1.0 };
+    let px = |v: f64, max: usize| ((v * k).round().max(0.0) as usize).min(max);
+    let (x0, y0, x1, y1) = (px(r[0], ow), px(r[1], oh), px(r[0] + r[2], ow), px(r[1] + r[3], oh));
+    anyhow::ensure!(x1 > x0 && y1 > y0, "region {r:?} is off the screen ({:.0}x{:.0} pt)", sp.size.0, sp.size.1);
+    let (w, h) = (x1 - x0, y1 - y0);
+    let mut out = Vec::with_capacity(w * h * 3);
+    for y in y0..y1 {
+        out.extend_from_slice(&rgb[(y * ow + x0) * 3..(y * ow + x1) * 3]);
+    }
+    Ok((out, w, h))
+}
+
+/// RGB pixels as a JPEG (quality 1-100)
+pub fn jpeg_rgb(rgb: &[u8], w: usize, h: usize, quality: u8) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    jpeg_encoder::Encoder::new(&mut out, quality).encode(rgb, w as u16, h as u16, jpeg_encoder::ColorType::Rgb)?;
+    Ok(out)
+}
+
 /// RGB pixels as a PNG
-pub(crate) fn png_rgb(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
+pub fn png_rgb(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut e = png::Encoder::new(&mut out, w as u32, h as u32);
     e.set_color(png::ColorType::Rgb);

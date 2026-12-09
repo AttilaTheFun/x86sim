@@ -44,7 +44,13 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
   frame rather than polling on a timer. **`wait`** only lets `seconds` pass (a game playing on between inputs, a pause
   between batch steps); it can be cancelled like other long calls.
 - **`screenshot`** returns the screen as an image, one pixel per point by default, so its coordinates match the
-  snapshot's. `marks=true` outlines every element with its ref, `target` crops to one element (below).
+  snapshot's. `marks=true` outlines every element with its ref, `target` crops to one element (below),
+  `region=[x, y, width, height]` (points) to a part of the screen. `format=jpeg` (`quality`, default 80) is about an
+  eighth of the PNG's size for a photo, a wallpaper or a 3D game. It is the newest frame: only right after an action
+  (this session's, or any input on the device within 1.5 s) does it first wait up to 1.5 s for the screen to stand
+  still (`settle=true` always waits, `settle=false` never). On an iPhone 17 Pro a shot of a game that never stands
+  still takes 15-30 ms (it took 1.5 s, the whole settle wait, before); a full-resolution 2622x1206 one about 55 ms
+  as JPEG, 300 ms as PNG.
 - **Forms and controls**: `fill` types a whole form in one call (each field scrolled into view, tapped, focused,
   emptied and typed; optionally a submit). `set_value` sets a slider, switch, stepper, segmented control, picker
   wheel or date picker as a touch would. `drag` presses, holds to lift, moves and drops.

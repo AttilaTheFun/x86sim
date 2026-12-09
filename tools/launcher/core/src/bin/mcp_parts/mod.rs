@@ -153,8 +153,11 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "button": {"type": "string"}, "ms": {"type": "integer"}, "after": after}, "required": ["button"]}},
         {"name": "sim_keyboard", "description": "Apple Simulator's I/O > Keyboard. software: on / off / toggle the on-screen keyboard while a hardware keyboard is connected (Toggle Software Keyboard, Cmd-K; it shows while a text field is focused). hardware: connect / disconnect / toggle the simulated hardware keyboard (Connect Hardware Keyboard, Shift-Cmd-K; disconnected, the software keyboard shows on every focus as on a device; kept across boots, also for a device that is off). status: both states. Typing (type, key) works either way; snapshot lists the keyboard's keys (role key) while it is up. Answers with the screen.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "keyboard": {"type": "string", "enum": ["software", "hardware", "status"]}, "action": {"type": "string", "enum": ["on", "off", "toggle", "connect", "disconnect"]}, "after": after}, "required": ["keyboard"]}},
-        {"name": "screenshot", "description": "The screen as an image (PNG), upright. Default scale: one pixel per point, so positions match the snapshot's coordinates; scale=1 for full device pixels, 2 for half, etc. (a divisor). marks=true: every element of a fresh snapshot outlined with its @ref beside it (marks=actionable: only controls, links, fields, icons and [ocr] text), the snapshot's text alongside, for working from the image; ocr=true marks the whole screen's text read from pixels too. target=@e3 (or id:..., or text): only that element, cropped with a margin. path: also write the PNG to a file.",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "scale": {"type": "integer"}, "marks": {"type": ["boolean", "string"], "description": "true | actionable"}, "target": {"type": "string"}, "ocr": {"type": "boolean"}, "path": {"type": "string", "description": "also save the PNG to this file on this machine (the answer names it)"}}}},
+        {"name": "screenshot", "description": "The screen as an image (PNG), upright. Default scale: one pixel per point, so positions match the snapshot's coordinates; scale=1 for full device pixels, 2 for half, etc. (a divisor). marks=true: every element of a fresh snapshot outlined with its @ref beside it (marks=actionable: only controls, links, fields, icons and [ocr] text), the snapshot's text alongside, for working from the image; ocr=true marks the whole screen's text read from pixels too. target=@e3 (or id:..., or text): only that element, cropped with a margin; region=[x, y, width, height] in points: only that part of the screen. path: also write the picture to a file. format=jpeg (quality 1-100, default 80): a smaller picture for photos and games. It is the newest frame; right after an action (yours or anyone's input within 1.5 s) it first waits for the screen to settle (up to 1.5 s); settle=true always waits, settle=false never does.",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "scale": {"type": "integer"}, "marks": {"type": ["boolean", "string"], "description": "true | actionable"}, "target": {"type": "string"}, "ocr": {"type": "boolean"}, "path": {"type": "string", "description": "also save the picture to this file on this machine (the answer names it)"},
+            "format": {"type": "string", "enum": ["png", "jpeg"]}, "quality": {"type": "integer", "minimum": 1, "maximum": 100},
+            "region": {"type": "array", "items": {"type": "number"}, "description": "[x, y, width, height] in points"},
+            "settle": {"type": "boolean", "description": "wait for the screen to stand still first (default: only right after an action)"}}}},
         {"name": "open_url", "description": "Open a URL (web page in Safari, deep link, prefs:/settings link) as simctl openurl, and answer with the screen.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "url": {"type": "string"}, "after": after}, "required": ["url"]}},
         {"name": "app_terminate", "description": "Stop a running app by bundle id (simctl terminate) and answer with the screen.",
@@ -295,7 +298,8 @@ fn phone_of(a: &Value, cfg: &aot::Config) -> anyhow::Result<instance::Instance> 
 enum Answer {
     Json(Value),
     Text(String, Option<Value>),
-    Image(String, String),
+    /// base64, caption, MIME type
+    Image(String, String, &'static str),
     /// MCP content parts as they are (batch)
     Parts(Vec<Value>),
 }
@@ -305,7 +309,7 @@ fn parts_of(a: Answer) -> Vec<Value> {
     match a {
         Answer::Json(v) => vec![json!({"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()})],
         Answer::Text(t, _) => vec![json!({"type": "text", "text": t})],
-        Answer::Image(b64, caption) => vec![json!({"type": "image", "data": b64, "mimeType": "image/png"}), json!({"type": "text", "text": caption})],
+        Answer::Image(b64, caption, mime) => vec![json!({"type": "image", "data": b64, "mimeType": mime}), json!({"type": "text", "text": caption})],
         Answer::Parts(p) => p,
     }
 }
@@ -358,7 +362,41 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     }
     let r = call_json(name, a);
     note_use(name, a);
+    if !READ_ONLY.contains(&name) && has_phone(name) {
+        let cfg = aot::Paths::new(&aot::Paths::default_jc()).load_config();
+        if let Ok(i) = phone_of(a, &cfg) {
+            LAST_ACT.lock().unwrap_or_else(|e| e.into_inner()).insert(i.dir, std::time::Instant::now());
+        }
+    }
     r
+}
+
+/// When this server last acted on each device (any tool that is not read-only): a screenshot right after waits for
+/// the screen to settle
+static LAST_ACT: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<std::path::PathBuf, std::time::Instant>>> = std::sync::LazyLock::new(Default::default);
+
+/// An action on the device within the last 1.5 s: this server's, or any input (host/indigohid marks
+/// <device>/data/tmp/x86sim-input at most once a second: a mark within 2.5 s covers an input within 1.5 s)
+fn recent_input(inst: &instance::Instance) -> bool {
+    let ours = LAST_ACT.lock().unwrap_or_else(|e| e.into_inner()).get(&inst.dir).is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(1500));
+    ours || std::fs::metadata(inst.dir.join("data/tmp/x86sim-input")).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|e| e < std::time::Duration::from_millis(2500))
+}
+
+/// A PNG as JPEG (quality 1-100)
+fn png_to_jpeg(png: &[u8], quality: u8) -> anyhow::Result<Vec<u8>> {
+    let mut r = png::Decoder::new(std::io::Cursor::new(png)).read_info()?;
+    let mut buf = vec![0; r.output_buffer_size().ok_or_else(|| anyhow::anyhow!("picture too large"))?];
+    let info = r.next_frame(&mut buf)?;
+    let ct = match info.color_type {
+        png::ColorType::Rgb => jpeg_encoder::ColorType::Rgb,
+        png::ColorType::Rgba => jpeg_encoder::ColorType::Rgba,
+        png::ColorType::Grayscale => jpeg_encoder::ColorType::Luma,
+        c => anyhow::bail!("PNG color type {c:?}"),
+    };
+    anyhow::ensure!(info.bit_depth == png::BitDepth::Eight, "PNG bit depth {:?}", info.bit_depth);
+    let mut out = vec![];
+    jpeg_encoder::Encoder::new(&mut out, quality).encode(&buf[..info.buffer_size()], info.width as u16, info.height as u16, ct)?;
+    Ok(out)
 }
 
 /// The tool takes a device
@@ -724,22 +762,38 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         "app_terminate" => return Ok(ax_answer(ax::terminate(&inst, a["bundle_id"].as_str().unwrap_or(""), after)?)),
         "screenshot" => {
             let div = a["scale"].as_u64().map(|s| s as u32).unwrap_or(inst.scale.round().max(1.0) as u32);
-            // a stable frame: what an action or setting just changed, not the frame before it
-            ax::settle(&inst, std::time::Duration::from_millis(150), std::time::Duration::from_millis(1500));
+            let jpeg = match a["format"].as_str().unwrap_or("png") {
+                "png" => None,
+                "jpeg" | "jpg" => Some(a["quality"].as_u64().unwrap_or(80).clamp(1, 100) as u8),
+                f => anyhow::bail!("format {f:?}: png or jpeg"),
+            };
+            // a stable frame: what an action or setting just changed, not the frame before it. Only after an action
+            // (settle=true: always; false: never): a game's screen never stands still, and waiting for it made every
+            // shot of one take the whole 1.5 s
+            if a["settle"].as_bool().unwrap_or_else(|| recent_input(&inst)) {
+                ax::settle(&inst, std::time::Duration::from_millis(150), std::time::Duration::from_millis(1500));
+            }
             let marks = match &a["marks"] {
                 Value::Bool(true) => Some(x86sim_core::marks::Marks::All),
                 Value::String(s) => x86sim_core::marks::Marks::parse(s),
                 _ => None,
             };
-            // path: the PNG also goes to a file (a test driver keeps it without decoding the answer)
-            let save = |png: &[u8], caption: String| -> anyhow::Result<Answer> {
-                let Some(p) = a["path"].as_str().filter(|p| !p.is_empty()) else { return Ok(Answer::Image(ax::base64(png), caption)) };
+            // path: the picture also goes to a file (a test driver keeps it without decoding the answer)
+            let save_as = |img: &[u8], caption: String, mime: &'static str| -> anyhow::Result<Answer> {
+                let Some(p) = a["path"].as_str().filter(|p| !p.is_empty()) else { return Ok(Answer::Image(ax::base64(img), caption, mime)) };
                 let p = std::path::absolute(p)?;
                 if let Some(d) = p.parent() {
                     std::fs::create_dir_all(d)?;
                 }
-                std::fs::write(&p, png).map_err(|e| anyhow::anyhow!("screenshot: writing {}: {e}", p.display()))?;
-                Ok(Answer::Image(ax::base64(png), format!("{caption}\nsaved to {}", p.display())))
+                std::fs::write(&p, img).map_err(|e| anyhow::anyhow!("screenshot: writing {}: {e}", p.display()))?;
+                Ok(Answer::Image(ax::base64(img), format!("{caption}\nsaved to {}", p.display()), mime))
+            };
+            // marks and an element's picture come as PNG
+            let save = |png: &[u8], caption: String| -> anyhow::Result<Answer> {
+                match jpeg {
+                    Some(q) => save_as(&png_to_jpeg(png, q)?, caption, "image/jpeg"),
+                    None => save_as(png, caption, "image/png"),
+                }
             };
             if let Some(t) = a["target"].as_str().filter(|t| !t.is_empty()) {
                 let (png, w, h, e) = x86sim_core::marks::element_shot(&inst, t, div)?;
@@ -749,8 +803,22 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
                 let (png, w, h, n, snap) = x86sim_core::marks::marked(&inst, m, div, a["ocr"].as_bool().unwrap_or(false))?;
                 return save(&png, format!("{} screen, {w}x{h} px, {n} marks\n{}", inst.name, snap.text()));
             }
-            let (png, w, h) = ax::screenshot(&inst, div)?;
-            return save(&png, format!("{} screen, {w}x{h} px", inst.name));
+            let region = match a["region"].as_array() {
+                Some(r) => {
+                    let r: Vec<f64> = r.iter().filter_map(Value::as_f64).collect();
+                    anyhow::ensure!(r.len() == 4 && r[2] > 0.0 && r[3] > 0.0, "region: [x, y, width, height] in points");
+                    Some([r[0], r[1], r[2], r[3]])
+                }
+                None => None,
+            };
+            // the whole screen or a region: encoded once, as asked
+            let (rgb, w, h) = ax::screenshot_rgb(&inst, div, region)?;
+            let what = region.map(|r| format!("region {r:?}")).unwrap_or_else(|| "screen".into());
+            let caption = format!("{} {what}, {w}x{h} px", inst.name);
+            return match jpeg {
+                Some(q) => save_as(&ax::jpeg_rgb(&rgb, w, h, q)?, caption, "image/jpeg"),
+                None => save_as(&ax::png_rgb(&rgb, w, h)?, caption, "image/png"),
+            };
         }
         "aot_status" => {
             // the phone's iOS version decides the image and its cache dir
@@ -773,13 +841,15 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
 const INSTRUCTIONS: &str = "x86Sim runs iPhone, iPad, Apple TV, Apple Watch and Vision Pro simulators on Linux. Each tool that acts on a device takes `phone` (its name; default: the only running device). Start with phones_list. To get a device of your own when several agents share this machine, phone_take one from the pool (it is reset and given back when you phone_release it or your session ends) and pass its name as `phone`; a device you sim_start is yours the same way. The machine runs only so many devices at once: take one when you need it, not at the start of a task; when none is free, wait_s waits in a fair queue (sim_limits shows who holds and who waits) instead of failing; and when you will not need yours for a while (a build, a long read, waiting on another agent), phone_park it: it stays yours and as it is unless someone waits for room, and your next call takes it back. Read the screen with snapshot (every element with a ref: tap / type / scroll by ref, cheaper than screenshots); use screenshot to see pixels. batch runs a known flow in one call; wait_for / expect wait for a state instead of sleeping (wait lets time pass, e.g. while a game plays). app_install takes a simulator or device build (also an http(s) URL); app_logs gives the crash report and log of an app. Long calls report progress and can be cancelled. Tools marked read-only change nothing.";
 
 /// MCP tool annotations: which tools only read, which destroy something, which ask the same twice to the same end
-fn annotate(tools: &mut Value) {
-    const READ_ONLY: &[&str] = &[
+#[rustfmt::skip]
+const READ_ONLY: &[&str] = &[
         "phones_list", "sim_status", "features_list", "feature_get", "sim_devices", "aot_status", "snapshot", "screenshot", "wait_for", "expect", "wait",
         "app_list", "app_state", "app_logs", "ax_inspect", "ax_audit", "sim_processes", "pool_status", "net_log", "net_request", "web_targets",
         "web_console", "web_dom", "web_network", "share_status", "sim_appinfo", "sim_getenv", "sim_pairs", "host_check", "dev_status", "dev_projects",
         "sim_screenshot", "sim_diagnose",
     ];
+
+fn annotate(tools: &mut Value) {
     const DESTRUCTIVE: &[&str] = &[
         "sim_delete", "sim_erase", "runtime_delete", "app_uninstall", "sim_keychain_reset", "sim_stop", "sim_restart", "app_terminate", "sim_unpair",
         "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel", "sim_saved",
@@ -829,7 +899,7 @@ fn call_result(name: &str, args: &Value) -> Value {
         }
         Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
         Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": versioned(v)}),
-        Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
+        Ok(Answer::Image(b64, caption, mime)) => json!({"content": [{"type": "image", "data": b64, "mimeType": mime}, {"type": "text", "text": caption}]}),
         Ok(Answer::Parts(p)) => json!({"content": p}),
         Err(e) => {
             // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
