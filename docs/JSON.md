@@ -474,6 +474,7 @@ A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|sta
 | field | type | present | meaning |
 |---|---|---|---|
 | `changed` | boolean | always | this call changed the setting |
+| `cpu_missing` | string | optional | why `cpu` is not among them (no CPU Vulkan device, lavapipe) and how to get it; absent when it is there |
 | `gpu` | string or null | always | its GPU setting: auto, cpu or a GPU's id |
 | `gpu_label` | string or null | always | that setting in words |
 | `gpus` | [Gpu] | always | the host's Vulkan devices |

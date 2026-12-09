@@ -25,6 +25,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
         if let Some(n) = &g.renders_on {
             text += &format!("; renders on {n} now");
         }
+        if let Some(m) = &g.cpu_missing {
+            text += &format!("\n{m}");
+        }
         if g.needs_restart {
             text += "; restart to apply (sim_restart)";
         } else if changed {
