@@ -25,8 +25,8 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone}, "required": ["phone"]}}),
         json!({"name": "sim_clone", "description": "Copy a device that is off as a new device with the given name (simctl clone): same model, version, apps and data (reflinked: no space until it changes).",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "name": {"type": "string"}}, "required": ["phone", "name"]}}),
-        json!({"name": "app_logs", "description": "An app's logs in one answer: the crash report of its last run that crashed (the translator's guest backtrace, symbolicated against the dyld cache and the app; a guest signal or fault no handler took, a fatal native fault: the translator log's lines from there), why its last run aborted, the last `translator` lines (default 20; 0: none) of the translator's log of its newest run, the running one while it runs (guest signals, faults, GC suspend lines; filter: only lines containing that text), and the tail of its os_log file (recorded when it was launched with os_log on: relaunch=true restarts it that way and returns what it logs in the next `secs` seconds).",
-               "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "lines": {"type": "integer"}, "relaunch": {"type": "boolean"}, "secs": {"type": "number"},
+        json!({"name": "app_logs", "description": "An app's logs in one answer: the crash report of its last run that crashed (the translator's guest backtrace, symbolicated against the dyld cache and the app; a guest signal or fault no handler took, a fatal native fault: the translator log's lines from there), why its last run aborted, the last `translator` lines (default 20; 0: none) of the translator's log of its newest run, the running one while it runs (guest signals, faults, GC suspend lines; filter: only lines containing that text), and the tail of its os_log file (recorded when it was launched with os_log on: relaunch=true restarts it that way and returns what it logs in the next `secs` seconds, its last `lines`).",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "lines": {"type": "integer", "description": "os_log lines (the last; default 60): of the file, or of what a relaunch logged"}, "relaunch": {"type": "boolean"}, "secs": {"type": "number"},
                    "translator": {"type": "integer", "minimum": 0, "description": "lines of the translator log's tail (default 20, 0: none)"}, "filter": {"type": "string", "description": "only the translator log's lines that contain this text (e.g. \"suspend:\", \"signal\")"}}, "required": ["bundle_id"]}}),
         json!({"name": "sim_keychain_reset", "description": "Delete every keychain item (simctl keychain reset).", "inputSchema": {"type": "object", "properties": {"phone": phone}}}),
         json!({"name": "sim_locale", "description": "The device's language order and region (Settings > Language & Region): languages e.g. [\"fr-CA\", \"en\"], locale e.g. \"fr_CA\". Without either: reads them. Apps take it at their next start. A new language order restarts SpringBoard, as on Apple's simulator (running apps close): the call returns once the new SpringBoard takes launches (wait=false: at once, while it restarts). A new region alone restarts nothing.",
@@ -213,7 +213,8 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                         let stop = || std::time::Instant::now() >= end;
                         let mut io = x86sim_core::devctl::Io { out: &mut o, err: &mut e, stdin: &mut std::io::empty(), stop: &stop };
                         x86sim_core::devctl::run(&d, "applog", &v, &mut io);
-                        return Some(Ok(json!({"phone": inst.name, "log": String::from_utf8_lossy(&o), "stderr": String::from_utf8_lossy(&e)})));
+                        let log = relaunch_tail(&String::from_utf8_lossy(&o), a["lines"].as_u64().unwrap_or(60).min(5000) as usize);
+                        return Some(Ok(json!({"phone": inst.name, "log": log, "stderr": String::from_utf8_lossy(&e)})));
                     }
                     devctl(&d, "applog", &v).map(|t| json!({"phone": inst.name, "log": t}))
                 }
@@ -312,9 +313,38 @@ fn is_ours(name: &str) -> bool {
     )
 }
 
+/// app_logs relaunch=true: what the app logged after its relaunch is cut to its last `n` lines, as the os_log tail is
+/// without a relaunch (a Unity game logged 7000 lines in 45 s: an 870 KB answer). The part before (crash report,
+/// translator log) stays.
+fn relaunch_tail(log: &str, n: usize) -> String {
+    let Some(at) = log.find(" relaunched with its os_log to a file") else { return log.to_string() };
+    let cut = log[at..].find('\n').map_or(log.len(), |i| at + i + 1);
+    let (head, rest) = log.split_at(cut);
+    let lines: Vec<&str> = rest.split_inclusive('\n').collect();
+    if lines.len() <= n {
+        return log.to_string();
+    }
+    let dropped = lines.len() - n;
+    format!("{head}== (the first {dropped} of its {} lines left out: lines={n} keeps the last {n})\n{}", lines.len(), lines[dropped..].concat())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// unity3 dogfood: app_logs relaunch=true lines=120 answered 7000 lines
+    #[test]
+    fn a_relaunch_keeps_the_last_lines() {
+        let mut log = String::from("== com.x.A (dev, executable A)\n== no crash recorded\n\n== com.x.A relaunched with its os_log to a file (pid 7)\n");
+        for i in 0..500 {
+            log += &format!("line {i}\n");
+        }
+        let t = relaunch_tail(&log, 3);
+        assert!(t.starts_with("== com.x.A (dev"), "{t}");
+        assert!(t.contains("relaunched with its os_log to a file (pid 7)\n== (the first 497 of its 500 lines left out"), "{t}");
+        assert!(t.ends_with("line 497\nline 498\nline 499\n") && !t.contains("line 496"), "{t}");
+        assert_eq!(relaunch_tail("== x\nno relaunch\n", 1), "== x\nno relaunch\n");
+    }
 
     #[test]
     fn values_never_become_options() {
