@@ -20,6 +20,9 @@ xcrun -sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=17.0 -O
 xcrun -sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=17.0 -O1 -fobjc-arc -framework Foundation -o "$O/crashsig.sim" "$S/crashsig.m"
 # probes that had no line here (built by hand from their headers' commands)
 for t in threadstack deadname forkstress sigmaskprobe fcntlprobe setattrprobe gheapzero dualbind; do $SIM -O1 -o "$O/$t.sim" "$S/$t.c"; done
+# GitHub issue #231: a stop-the-world GC over many threads, and the library its dyld workers dlopen / dlclose
+$SIM -o "$O/gcsuspend.sim" "$S/gcsuspend.c"
+$SIM -dynamiclib -install_name @rpath/gcsuspend-lib.dylib -o "$O/gcsuspend-lib.dylib" "$S/gcsuspend-lib.c"
 xcrun -sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=17.0 -mcpu=apple-m1 -O1 -o "$O/fp16x.sim" "$S/fp16x.c"
 for k in sim mac; do
   if [ $k = sim ]; then sdk=iphonesimulator; tgt=arm64-apple-ios17.0-simulator; else sdk=macosx; tgt=arm64-apple-macos14.0; fi
