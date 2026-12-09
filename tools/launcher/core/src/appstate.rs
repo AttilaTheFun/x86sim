@@ -177,8 +177,30 @@ fn app_pids(app: &Value, pids: &[u32]) -> Vec<u32> {
         .collect()
 }
 
-/// The app's state from its own simax reader (foreground / background), or what its process says (suspended)
-fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>) -> String {
+/// The app's state from its own simax reader (foreground / background), or what its process says (suspended).
+/// Inactive is mostly a moment: an app going to the background (Home, the app switcher, the lock) is inactive until
+/// it has run its resign / background handlers, which under the translator can take a second or two, and an agent
+/// asking then read "foreground (inactive)" for an app behind the home screen. So an inactive app is asked again
+/// for up to INACTIVE_SETTLE until it is something else; one that stays inactive is on screen under something
+/// (Control Center, an alert, Notification Center) or behind the Lock Screen (`locked`).
+fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>, locked: Option<bool>) -> String {
+    let t0 = std::time::Instant::now();
+    loop {
+        let st = ui_state_now(inst, pid, host_pid, procs);
+        if st != "foreground (inactive)" {
+            return st;
+        }
+        if t0.elapsed() >= INACTIVE_SETTLE {
+            return if locked == Some(true) { "foreground (inactive, behind the Lock Screen)".into() } else { st };
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
+/// How long an inactive app is given to become active or go to the background (ui_state)
+const INACTIVE_SETTLE: Duration = Duration::from_secs(2);
+
+fn ui_state_now(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>) -> String {
     if procs.get(&host_pid).is_some_and(|r| r.state == 'T' || r.state == 't') {
         return "suspended".into();
     }
@@ -352,7 +374,7 @@ pub fn states(inst: &Instance, bundle: Option<&str>) -> Result<AppStates> {
                 Proc {
                     pid,
                     host_pid: p,
-                    state: ui_state(inst, pid, p, &procs2),
+                    state: ui_state(inst, pid, p, &procs2, locked),
                     memory_mb: mb(status_kb(&read(&format!("/proc/{p}/status")), "VmRSS:")),
                     cpu_pct: cpu.round(),
                     uptime_ms: ((now - start).max(0.0) * 1000.0) as u64,
