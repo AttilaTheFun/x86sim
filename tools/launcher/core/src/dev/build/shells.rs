@@ -242,7 +242,14 @@ pub fn unity_export(proj: &Path, out: &Path, device: bool, say: Say) -> Result<(
     let mut c = Command::new(&editor);
     // -buildTarget iOS: the editor starts on iOS, so its own scripts (packages' build checks) compile with the
     // project's iOS defines, as when the target is switched in the editor; else they see the Linux player's
-    c.args(["-batchmode", "-quit", "-nographics", "-buildTarget", "iOS", "-projectPath"]).arg(&proj).args(["-executeMethod", "X86SimBuild.IOS", "-buildOutput"]).arg(&out).arg("-logFile").arg(&log).env("HOME", &uhome);
+    // -nographics only without an X display: with it, the Linux editor dies (SIGSEGV in XcursorImageLoadCursor) at
+    // startup in a project whose player settings have a default cursor, once its texture is imported (every export
+    // after the first); with no display at all it can't start without it
+    c.args(["-batchmode", "-quit"]);
+    if std::env::var_os("DISPLAY").is_none_or(|d| d.is_empty()) {
+        c.arg("-nographics");
+    }
+    c.args(["-buildTarget", "iOS", "-projectPath"]).arg(&proj).args(["-executeMethod", "X86SimBuild.IOS", "-buildOutput"]).arg(&out).arg("-logFile").arg(&log).env("HOME", &uhome);
     if device {
         c.arg("-device");
     }
