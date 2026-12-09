@@ -25,6 +25,8 @@ $SIM -o "$O/gcsuspend.sim" "$S/gcsuspend.c"
 $SIM -dynamiclib -install_name @rpath/gcsuspend-lib.dylib -o "$O/gcsuspend-lib.dylib" "$S/gcsuspend-lib.c"
 # and the incremental GC's reads: thread_get_state of threads that are not suspended
 $SIM -o "$O/getstaterun.sim" "$S/getstaterun.c"
+# and its native fault in dyld_sim's loader scan: images whose mach header is not a valid one (gcsuspend-lib.dylib too)
+$SIM -Wall -o "$O/dyldscan.sim" "$S/dyldscan.c"
 xcrun -sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=17.0 -mcpu=apple-m1 -O1 -o "$O/fp16x.sim" "$S/fp16x.c"
 for k in sim mac; do
   if [ $k = sim ]; then sdk=iphonesimulator; tgt=arm64-apple-ios17.0-simulator; else sdk=macosx; tgt=arm64-apple-macos14.0; fi

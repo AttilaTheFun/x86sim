@@ -13,6 +13,9 @@
 #include <cstring>
 #include <mutex>
 #include <optional>
+#include <string>
+#include <sys/uio.h>
+#include <unistd.h>
 #include <unordered_map>
 
 namespace a64 {
@@ -81,21 +84,37 @@ u64 find_loop(u64 slide, const uint32_t *w, size_t n) {
     return 0;
 }
 
-const char *install_name(u64 mh, size_t &len) {
-    const uint32_t ncmds = *(const uint32_t *)(mh + 0x10);
-    u64 lc = mh + 0x20;
-    for (uint32_t i = 0; i < ncmds; i++) {
-        const uint32_t cmd = *(const uint32_t *)lc, size = *(const uint32_t *)(lc + 4);
+// A dylib's install name (its LC_ID_DYLIB) as dyld's Header::installName finds it: load commands walked within
+// sizeofcmds, a command shorter than 8 bytes or past the end stops the walk with no name (dyld's "malformed load
+// command": that loader then matches by its path only). Read through a copy (process_vm_readv): a header that is
+// not mapped must not take the process down from native code (#231's "fatal native fault" here, guest pc in
+// getLoader's scan). false: not readable (or sizeofcmds over 1 MB); the guest's own instructions do that loader.
+bool install_name(u64 mh, std::string &out) {
+    out.clear();
+    uint32_t h[8];
+    iovec l{h, sizeof h}, r{(void *)mh, sizeof h};
+    if (process_vm_readv(getpid(), &l, 1, &r, 1, 0) != (ssize_t)sizeof h) return false;
+    const uint32_t ncmds = h[4], size = h[5];
+    if (size > (1u << 20)) return false;
+    std::string lcs(size, 0);
+    l = {lcs.data(), size}, r = {(void *)(mh + 0x20), size};
+    if (size && process_vm_readv(getpid(), &l, 1, &r, 1, 0) != (ssize_t)size) return false;
+    for (uint32_t i = 0, off = 0; i < ncmds; i++) {
+        if (off + 8 > size) return true;
+        uint32_t cmd, csize;
+        memcpy(&cmd, &lcs[off], 4), memcpy(&csize, &lcs[off + 4], 4);
+        if (csize < 8 || csize > size - off) return true;
         if (cmd == 0xd) {
-            const char *n = (const char *)(lc + *(const uint32_t *)(lc + 8));
-            len = strlen(n);
-            return n;
+            uint32_t name = 0;
+            if (csize >= 12) memcpy(&name, &lcs[off + 8], 4);
+            if (name >= csize) return true;
+            const char *n = &lcs[off + name];
+            out.assign(n, strnlen(n, csize - name));
+            return true;
         }
-        if (!size) break;
-        lc += size;
+        off += csize;
     }
-    len = 0;
-    return "";
+    return true;  // a dylib without LC_ID_DYLIB: "" as Header::installName
 }
 
 // Perf 3: a loader's path and install name (its LC_ID_DYLIB) as length + hash, computed once per loader: the scan
@@ -103,6 +122,8 @@ const char *install_name(u64 mh, size_t &len) {
 // commands for its install name, per loader, per lookup (~1300 loaders, thousands of lookups per process). The hashes
 // only skip loaders that cannot match; a candidate is still compared in full, so the answer is the same. An entry is
 // recomputed when the address holds a different loader (its mach header or flags word differ: reuse after dlclose).
+// The install name is read only once the path did not match (as matchesPath: a loader matched by its path is never
+// read) and kept as a copy, not a pointer into the image.
 u64 str_hash(const char *s, size_t n) {
     u64 h = 0xcbf29ce484222325ull;
     for (size_t i = 0; i < n; i++) h = (h ^ (uint8_t)s[i]) * 0x100000001b3ull;
@@ -110,25 +131,21 @@ u64 str_hash(const char *s, size_t n) {
 }
 struct LdInfo {
     u64 mh, f, path_hash, in_hash;
-    const char *in;
-    uint32_t path_len, in_len;
+    std::string in;
+    uint32_t path_len;
+    int8_t in_state;  // 0 not read yet, 1 read, -1 not readable: the guest does this loader
 };
 std::mutex g_ld_mu;  // held for a whole dyld_scan_step
 std::unordered_map<u64, LdInfo> g_ld;
 const bool g_ld_cache = !(getenv("X86SIM_A64_DYLD_SCAN_CACHE") && atoi(getenv("X86SIM_A64_DYLD_SCAN_CACHE")) == 0);
-const LdInfo &ld_info(u64 ld, u64 f) {
+LdInfo &ld_info(u64 ld, u64 f) {
     const u64 mh = *(const u64 *)(ld + 0x20);
     LdInfo &e = g_ld[ld];
     if (e.mh != mh || e.f != f || !e.path_len) {
         const char *p = (const char *)(ld + (f & 0xffff));
         const size_t pl = strlen(p);
-        e = LdInfo{mh, f, str_hash(p, pl), 0, "", (uint32_t)pl, 0};
-        if (f & (1u << 20)) {
-            size_t n;
-            e.in = install_name(mh, n);
-            e.in_len = (uint32_t)n;
-            e.in_hash = str_hash(e.in, n);
-        }
+        e.mh = mh, e.f = f, e.path_hash = str_hash(p, pl), e.path_len = (uint32_t)pl;
+        e.in.clear(), e.in_hash = 0, e.in_state = 0;
     }
     return e;
 }
@@ -138,16 +155,23 @@ int matches(u64 ld, const char *path, size_t plen, u64 ph) {
     if (*(const uint32_t *)ld != kJitLoaderMagic) return -1;
     const u64 f = *(const u64 *)(ld + 0x28);
     if (g_ld_cache) {
-        const LdInfo &e = ld_info(ld, f);
+        LdInfo &e = ld_info(ld, f);
         if (e.path_len == plen && e.path_hash == ph && !memcmp(path, (const char *)(ld + (f & 0xffff)), plen)) return 1;
-        if ((f & (1u << 20)) && e.in_len == plen && e.in_hash == ph && !memcmp(e.in, path, plen)) return 1;
+        if (f & (1u << 20)) {
+            if (!e.in_state) {
+                e.in_state = install_name(e.mh, e.in) ? 1 : -1;
+                e.in_hash = str_hash(e.in.data(), e.in.size());
+            }
+            if (e.in_state < 0) return -1;
+            if (e.in.size() == plen && e.in_hash == ph && !memcmp(e.in.data(), path, plen)) return 1;
+        }
         return *(const u64 *)(ld + 0x68) ? -1 : 0;
     }
     if (!strcmp(path, (const char *)(ld + (f & 0xffff)))) return 1;
     if (f & (1u << 20)) {
-        size_t n;
-        const char *in = install_name(*(const u64 *)(ld + 0x20), n);
-        if (n == plen && !memcmp(in, path, n)) return 1;
+        std::string in;
+        if (!install_name(*(const u64 *)(ld + 0x20), in)) return -1;
+        if (in.size() == plen && !memcmp(in.data(), path, plen)) return 1;
     }
     return *(const u64 *)(ld + 0x68) ? -1 : 0;
 }
