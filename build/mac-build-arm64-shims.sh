@@ -34,7 +34,7 @@ build_exe() { build "$@" && chmod +x "$2"; }
 what=${*:-simshim simfb indigohid}
 for w in $what; do case $w in
 simshim)
-	tar cf - -C "$X/host/simshim/compat" simshim.c simshim_net.c simshim_abort.c simshim_xct.c -C "$X/host/simshim/diag" oslogdiag.m diagpath.h |
+	tar cf - -C "$X/host/simshim/compat" simshim.c simshim_net.c simshim_abort.c simshim_xct.c simshim_real.h -C "$X/host/simshim/diag" oslogdiag.m diagpath.h |
 	build a64sh "$X/host/simshim/arm64$SUF/compat/libsimshim.dylib" "
 		cc() { $CC -O1 -Wall -Wno-unused-variable -Wno-deprecated-declarations \"\$@\"; } &&
 		cc -c -o simshim.o simshim.c && cc -c -o simshim_net.o simshim_net.c && cc -c -o abort.o simshim_abort.c && cc -c -o xct.o simshim_xct.c && cc -c -DSIMSHIM_OSLOG -o oslog.o oslogdiag.m &&

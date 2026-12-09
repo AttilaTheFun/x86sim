@@ -5,6 +5,7 @@
 //   iokitd lacks. Return a working registration whose notification port never fires
 //   (the "machine" never sleeps). Interposition only reaches callers outside the dyld
 //   shared cache (plugins, daemons' own code), which is where these calls come from.
+#include "simshim_real.h"
 #include <IOKit/IOKitLib.h>
 #include <TargetConditionals.h>
 #include <Block.h>
@@ -79,19 +80,19 @@ static int is_fake_port(mach_port_t port)
 }
 static IOReturn shim_IOServiceClose(io_connect_t connect)
 {
-	return is_fake_port(connect) ? kIOReturnSuccess : IOServiceClose(connect);
+	return is_fake_port(connect) ? kIOReturnSuccess : SHIM_REAL(IOServiceClose)(connect);
 }
 DYLD_INTERPOSE(shim_IOServiceClose, IOServiceClose)
 static kern_return_t shim_IOObjectRelease(io_object_t object)
 {
-	return is_fake_port(object) ? KERN_SUCCESS : IOObjectRelease(object);
+	return is_fake_port(object) ? KERN_SUCCESS : SHIM_REAL(IOObjectRelease)(object);
 }
 DYLD_INTERPOSE(shim_IOObjectRelease, IOObjectRelease)
 
 static io_connect_t shim_IORegisterForSystemPower(void* refcon, IONotificationPortRef* thePortRef,
 	IOServiceInterestCallback callback, io_object_t* notifier)
 {
-	io_connect_t real = IORegisterForSystemPower(refcon, thePortRef, callback, notifier);
+	io_connect_t real = SHIM_REAL(IORegisterForSystemPower)(refcon, thePortRef, callback, notifier);
 	if (real != MACH_PORT_NULL)
 		return real;
 	if (thePortRef)
@@ -133,7 +134,7 @@ static int shim_csops_audittoken(pid_t pid, unsigned int ops, void* useraddr, si
 		}
 		return r;
 	}
-	return csops_audittoken(pid, ops, useraddr, usersize, token);
+	return SHIM_REAL(csops_audittoken)(pid, ops, useraddr, usersize, token);
 }
 DYLD_INTERPOSE(shim_csops_audittoken, csops_audittoken)
 
@@ -143,7 +144,7 @@ static int shim_csops(pid_t pid, unsigned int ops, void* useraddr, size_t usersi
 {
 	if (is_entitlements_op(ops))
 		return x86sim_syscall(169 /* SYS_csops */, pid, ops, useraddr, usersize);
-	return csops(pid, ops, useraddr, usersize);
+	return SHIM_REAL(csops)(pid, ops, useraddr, usersize);
 }
 DYLD_INTERPOSE(shim_csops, csops)
 
@@ -192,7 +193,8 @@ static void shim_objc_exception_throw(id exception)
 			len = snprintf(line, sizeof(line), "simshim:   %p\n", frames[i]);
 		write(2, line, len);
 	}
-	objc_exception_throw(exception);
+	SHIM_REAL(objc_exception_throw)(exception);
+	__builtin_unreachable();
 }
 DYLD_INTERPOSE(shim_objc_exception_throw, objc_exception_throw)
 
@@ -252,7 +254,7 @@ static void shim_state_keep(dispatch_queue_t queue, void* block)
 static os_state_handle_t shim_os_state_add_handler(dispatch_queue_t queue, void* block)
 {
 	static uint64_t next = SHIM_STATE_HANDLE_BASE;
-	os_state_handle_t h = os_state_add_handler(queue, block);
+	os_state_handle_t h = SHIM_REAL(os_state_add_handler)(queue, block);
 	shim_state_keep(queue, block);
 	return h ? h : __atomic_add_fetch(&next, 1, __ATOMIC_RELAXED);
 }
@@ -260,7 +262,7 @@ DYLD_INTERPOSE(shim_os_state_add_handler, os_state_add_handler)
 static void shim_os_state_remove_handler(os_state_handle_t handle)
 {
 	if (handle <= SHIM_STATE_HANDLE_BASE || handle > SHIM_STATE_HANDLE_BASE + 0x1000000)
-		os_state_remove_handler(handle);
+		SHIM_REAL(os_state_remove_handler)(handle);
 }
 DYLD_INTERPOSE(shim_os_state_remove_handler, os_state_remove_handler)
 
@@ -279,7 +281,7 @@ extern shim_signpost_id_t os_signpost_id_generate(void* log);
 static shim_signpost_id_t shim_os_signpost_id_generate(void* log)
 {
 	static shim_signpost_id_t next;
-	shim_signpost_id_t id = os_signpost_id_generate(log);
+	shim_signpost_id_t id = SHIM_REAL(os_signpost_id_generate)(log);
 	if (id)
 		return id;
 	const char* m = getenv("OS_ACTIVITY_MODE");
@@ -303,7 +305,7 @@ DYLD_INTERPOSE(shim_BSPathExistsOnSystemPartition, BSPathExistsOnSystemPartition
 // Diagnostics: log failing sqlite3_open_v2 calls (path, result, message, errno)
 static int shim_sqlite3_open_v2(const char* filename, sqlite3** db, int flags, const char* vfs)
 {
-	int rc = sqlite3_open_v2(filename, db, flags, vfs);
+	int rc = SHIM_REAL(sqlite3_open_v2)(filename, db, flags, vfs);
 	if (rc != SQLITE_OK)
 	{
 		char line[1200];
@@ -1092,7 +1094,7 @@ static void shim_xpc_connection_enable_sim2host_4sim(xpc_connection_t c)
 	    strcmp(name, "com.apple.FileProvider.sim2host") == 0 || strcmp(name, "com.apple.CoreSimulator.NearbyInteraction") == 0 ||
 	    strcmp(name, "com.apple.modelmanager.simulator") == 0)
 		return;
-	xpc_connection_enable_sim2host_4sim(c);
+	SHIM_REAL(xpc_connection_enable_sim2host_4sim)(c);
 }
 DYLD_INTERPOSE(shim_xpc_connection_enable_sim2host_4sim, xpc_connection_enable_sim2host_4sim)
 

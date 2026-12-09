@@ -8,6 +8,7 @@
 //     with a Linux system call when the socket is closed), duration. One "conn" line per connection in
 //     <X86SIM_NET_DIR>/log/<bundle>-<pid>.conn.jsonl.
 // Every other process: the interposed connect / close / getaddrinfo test one flag and call through.
+#include "simshim_real.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <arpa/inet.h>
 #include <dlfcn.h>
@@ -73,7 +74,7 @@ static void addr_text(const struct sockaddr* sa, char* out, size_t n, int* port)
 }
 
 static int shim_getaddrinfo(const char* host, const char* serv, const struct addrinfo* hints, struct addrinfo** res) {
-	int r = getaddrinfo(host, serv, hints, res);
+	int r = SHIM_REAL(getaddrinfo)(host, serv, hints, res);
 	if (!g_on || r != 0 || !host || !res) return r;
 	pthread_mutex_lock(&g_mu);
 	for (struct addrinfo* a = *res; a; a = a->ai_next) {
@@ -140,7 +141,7 @@ static void conn_done(int fd, struct conn* c, const char* how) {
 }
 
 static int shim_connect(int fd, const struct sockaddr* sa, socklen_t len) {
-	int r = connect(fd, sa, len);
+	int r = SHIM_REAL(connect)(fd, sa, len);
 	if (!g_on || !sa || fd < 0 || fd >= MAXFD || (sa->sa_family != AF_INET && sa->sa_family != AF_INET6)) return r;
 	int e = errno;
 	if (r != 0 && e != EINPROGRESS) return r;
@@ -180,7 +181,7 @@ static int shim_close(int fd) {
 			free(c);
 		}
 	}
-	return close(fd);
+	return SHIM_REAL(close)(fd);
 }
 DYLD_INTERPOSE(shim_close, close)
 

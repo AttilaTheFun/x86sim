@@ -429,7 +429,9 @@ bool in_elf(u64 rip) {
     return false;
 }
 std::once_flag g_elf_once;
-// guest threads by mach port (the suspender names its target by port)
+// guest threads by mach port (the suspender names its target by port). A GuestThread found here stays alive while
+// g_reg_mu is held: susp_thread_fini takes it to remove the thread before it is freed.
+std::mutex g_reg_mu;
 constexpr int kReg = 8192;
 std::atomic<GuestThread *> g_reg_t[kReg];
 std::atomic<uint32_t> g_reg_port[kReg];
@@ -532,11 +534,20 @@ void for_each_guest_thread(void (*fn)(GuestThread *, void *), void *arg) {
     for (int k = 0; k < kReg; k++) if (GuestThread *t = g_reg_t[k].load()) fn(t, arg);
 }
 void susp_thread_fini(GuestThread &t) {
-    // the debugger's thread list holds GuestThreads under its mutex: not removed (and freed) meanwhile
-    // (x86sim profile's sampler too: always taken, a profile can start at any time; uncontended otherwise)
-    std::lock_guard<std::mutex> dl(dbg_threads_mutex());
-    for (int k = 0; k < kReg; k++) if (g_reg_t[k].load() == &t) { g_reg_port[k].store(0); g_reg_t[k].store(nullptr); break; }
+    // Not parked while the registry's locks are held (GitHub issue #231: a holder parked by a GC's thread_suspend would
+    // block that GC's thread_get_state of every thread): a suspension is held off until they are released.
+    const unsigned long susp = 1ul << (kSuspSig - 1);
+    unsigned long old = 0;
+    syscall(SYS_rt_sigprocmask, SIG_BLOCK, &susp, &old, sizeof susp);
+    {
+        // the debugger's thread list holds GuestThreads under its mutex: not removed (and freed) meanwhile
+        // (x86sim profile's sampler too: always taken, a profile can start at any time; uncontended otherwise)
+        std::lock_guard<std::mutex> dl(dbg_threads_mutex());
+        std::lock_guard<std::mutex> rl(g_reg_mu);
+        for (int k = 0; k < kReg; k++) if (g_reg_t[k].load() == &t) { g_reg_port[k].store(0); g_reg_t[k].store(nullptr); break; }
+    }
     if (t.susp_timer) { timer_delete((timer_t)t.susp_timer); t.susp_timer = nullptr; }
+    syscall(SYS_rt_sigprocmask, SIG_SETMASK, &old, nullptr, sizeof old);
 }
 
 // thread_get_state / thread_set_state(thread, flavor, state, count): ARM flavors of a guest thread of this process
@@ -544,25 +555,32 @@ void susp_thread_fini(GuestThread &t) {
 namespace {
 constexpr int kArmThreadState = 1, kArmThreadState64 = 6, kArmNeonState64 = 17;
 constexpr uint32_t kTs64Count = 68, kUnifiedCount = 70, kNeonCount = 132;
-GuestThread *state_target(GuestThread &t, int flavor) {
-    if (flavor != kArmThreadState && flavor != kArmThreadState64 && flavor != kArmNeonState64) return nullptr;
+// Runs fn(target) for the guest thread of this process named by the port in x0 (the caller itself, or another one
+// once it is parked: thread_suspend may return before it parks, up to 200 ms), with g_reg_mu held: the target can't
+// exit and be freed meanwhile (GitHub issue #231: the target was looked up once and then waited for and read without a
+// hold on it, so a thread exiting during a GC's scan could be read after its GuestThread was freed). false: no such
+// guest thread (Darling answers, as for a thread that is gone).
+template <class F> bool with_state_target(GuestThread &t, int flavor, F fn) {
+    if (flavor != kArmThreadState && flavor != kArmThreadState64 && flavor != kArmNeonState64) return false;
     const uint32_t port = (uint32_t)t.x(0);
-    if (port_of(t) == port) return &t;
-    GuestThread *g = find_port(port);
-    if (!g || !g->jit) return nullptr;
-    for (int k = 0; k < 4000 && !g->susp_parked.load(); k++) usleep(50);  // thread_suspend returns before it parks (<= 200 ms)
-    return g;
+    if (port_of(t) == port) { fn(t); return true; }
+    for (int k = 0;; k++) {
+        {
+            std::lock_guard<std::mutex> l(g_reg_mu);
+            GuestThread *g = find_port(port);
+            if (!g || !g->jit) return false;
+            if (g->susp_parked.load() || k >= 4000) { fn(*g); return true; }
+        }
+        usleep(50);
+    }
 }
-}  // namespace
-void h_thread_get_state(GuestThread &t, u32 i) {
-    const int flavor = (int)t.x(1);
-    GuestThread *g = state_target(t, flavor);
-    static std::atomic<int> nlog{0};
-    if (nlog++ < 4) logf("thread_get_state(%#x, flavor %d): %s", (unsigned)t.x(0), flavor, g ? (g->susp_parked.load() ? "guest thread, parked" : "guest thread, NOT parked") : "to Darling");
-    if (!g) { h_generic(t, i); return; }
+void log_target(const char *what, uint32_t port, GuestThread *g, std::atomic<int> &n, int max) {
+    if (n++ < max) logf("%s(%#x): %s", what, (unsigned)port, !g ? "to Darling" : g->susp_parked.load() ? "guest thread, parked" : "guest thread, NOT parked");
+}
+void get_state(GuestThread &t, GuestThread &g, int flavor) {
     auto *cnt = (uint32_t *)t.x(3);
     auto *out = (uint32_t *)t.x(2);
-    auto &j = *g->jit;
+    auto &j = *g.jit;
     if (flavor == kArmNeonState64) {
         if (*cnt < kNeonCount) { t.set_x(0, 4); return; }  // KERN_INVALID_ARGUMENT
         auto v = j.GetVectors();
@@ -586,43 +604,58 @@ void h_thread_get_state(GuestThread &t, u32 i) {
     out[66] = j.GetPstate(); out[67] = 0;
     t.set_x(0, 0);
 }
+}  // namespace
+void h_thread_get_state(GuestThread &t, u32 i) {
+    static std::atomic<int> nlog{0};
+    const int flavor = (int)t.x(1);
+    const uint32_t port = (uint32_t)t.x(0);
+    if (!with_state_target(t, flavor, [&](GuestThread &g) { log_target("thread_get_state", port, &g, nlog, 4); get_state(t, g, flavor); })) {
+        log_target("thread_get_state", port, nullptr, nlog, 4);
+        h_generic(t, i);
+    }
+}
 // thread_get_register_pointer_values(thread, uintptr_t *sp, size_t *length, uintptr_t *values): what JavaScriptCore's
 // conservative GC really calls (WTF::Thread::getRegisters). Darling's would answer with the host (x86) stack pointer and
 // registers of a guest thread: JSC then scanned the native stack range instead of the guest stack. As libsyscall's
 // arm64 version: sp minus the 128-byte red zone, lr and x0-x28 + fp values >= the page size.
 void h_thread_get_register_pointer_values(GuestThread &t, u32 i) {
-    GuestThread *g = state_target(t, kArmThreadState64);
     static std::atomic<int> nlog{0};
-    if (nlog++ < 2) logf("thread_get_register_pointer_values(%#x): %s", (unsigned)t.x(0), g ? (g->susp_parked.load() ? "guest thread, parked" : "guest thread, NOT parked") : "to Darling");
-    if (!g) { h_generic(t, i); return; }
+    const uint32_t port = (uint32_t)t.x(0);
     auto *sp = (u64 *)t.x(1); auto *len = (size_t *)t.x(2); auto *vals = (u64 *)t.x(3);
-    if (!len || (*len > 0 && !vals)) { t.set_x(0, 4); return; }  // KERN_INVALID_ARGUMENT
-    g_n_state++;
-    auto &j = *g->jit;
-    const size_t in = *len;
-    size_t out = 0;
-    auto push = [&](u64 v) { if (v >= 0x4000) { if (out < in) vals[out] = v; out++; } };
-    auto r = j.GetRegisters();
-    push(r[30]);
-    for (int k = 0; k < 30; k++) push(r[k]);
-    if (sp) { const u64 s = j.GetSP(); *sp = s > 128 ? s - 128 : 0; }
-    *len = out;
-    t.set_x(0, in == 0 || out > in ? 52 /* KERN_INSUFFICIENT_BUFFER_SIZE */ : 0);
+    const bool found = with_state_target(t, kArmThreadState64, [&](GuestThread &g) {
+        log_target("thread_get_register_pointer_values", port, &g, nlog, 2);
+        if (!len || (*len > 0 && !vals)) { t.set_x(0, 4); return; }  // KERN_INVALID_ARGUMENT
+        g_n_state++;
+        auto &j = *g.jit;
+        const size_t in = *len;
+        size_t out = 0;
+        auto push = [&](u64 v) { if (v >= 0x4000) { if (out < in) vals[out] = v; out++; } };
+        auto r = j.GetRegisters();
+        push(r[30]);
+        for (int k = 0; k < 30; k++) push(r[k]);
+        if (sp) { const u64 s = j.GetSP(); *sp = s > 128 ? s - 128 : 0; }
+        *len = out;
+        t.set_x(0, in == 0 || out > in ? 52 /* KERN_INSUFFICIENT_BUFFER_SIZE */ : 0);
+    });
+    if (!found) { log_target("thread_get_register_pointer_values", port, nullptr, nlog, 2); h_generic(t, i); }
 }
 void h_thread_set_state(GuestThread &t, u32 i) {
     const int flavor = (int)t.x(1);
-    GuestThread *g = flavor == kArmNeonState64 ? nullptr : state_target(t, flavor);
-    if (!g || g == &t) { h_generic(t, i); return; }
     const uint32_t cnt = (uint32_t)t.x(3);
-    auto *in = (const uint32_t *)t.x(2);
-    if (flavor == kArmThreadState) { if (cnt < kUnifiedCount) { t.set_x(0, 4); return; } in += 2; }
-    else if (cnt < kTs64Count) { t.set_x(0, 4); return; }
-    auto *s = (const u64 *)in;
-    auto &j = *g->jit;
-    std::array<u64, 31> r;
-    for (int k = 0; k < 31; k++) r[k] = s[k];
-    j.SetRegisters(r); j.SetSP(s[31]); j.SetPC(s[32]); j.SetPstate(in[66]);
-    t.set_x(0, 0);
+    const auto *in = (const uint32_t *)t.x(2);
+    bool self = false;
+    const bool found = flavor != kArmNeonState64 && with_state_target(t, flavor, [&](GuestThread &g) {
+        if (&g == &t) { self = true; return; }
+        if (flavor == kArmThreadState) { if (cnt < kUnifiedCount) { t.set_x(0, 4); return; } in += 2; }
+        else if (cnt < kTs64Count) { t.set_x(0, 4); return; }
+        auto *s = (const u64 *)in;
+        auto &j = *g.jit;
+        std::array<u64, 31> r;
+        for (int k = 0; k < 31; k++) r[k] = s[k];
+        j.SetRegisters(r); j.SetSP(s[31]); j.SetPC(s[32]); j.SetPstate(in[66]);
+        t.set_x(0, 0);
+    });
+    if (!found || self) h_generic(t, i);
 }
 
 }  // namespace a64

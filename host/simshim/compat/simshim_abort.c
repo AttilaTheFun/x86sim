@@ -6,6 +6,7 @@
 // (tools/launcher/core/src/appstate.rs). dyld's own halts (library not loaded, missing symbol, wrong platform) happen
 // before this library is loaded: the translator's per-process log records those (linux/arm64jit handlers.cpp
 // h_abort_with), and the host reads both.
+#include "simshim_real.h"
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -50,13 +51,15 @@ static void record(const char* fn, uint32_t ns, uint64_t code, const char* reaso
 static void shim_abort_with_payload(uint32_t ns, uint64_t code, void* payload, uint32_t size, const char* reason, uint64_t flags)
 {
 	record("abort_with_payload", ns, code, reason);
-	abort_with_payload(ns, code, payload, size, reason, flags);
+	SHIM_REAL(abort_with_payload)(ns, code, payload, size, reason, flags);
+	__builtin_unreachable();
 }
 DYLD_INTERPOSE(shim_abort_with_payload, abort_with_payload)
 
 static void shim_abort_with_reason(uint32_t ns, uint64_t code, const char* reason, uint64_t flags)
 {
 	record("abort_with_reason", ns, code, reason);
-	abort_with_reason(ns, code, reason, flags);
+	SHIM_REAL(abort_with_reason)(ns, code, reason, flags);
+	__builtin_unreachable();
 }
 DYLD_INTERPOSE(shim_abort_with_reason, abort_with_reason)
