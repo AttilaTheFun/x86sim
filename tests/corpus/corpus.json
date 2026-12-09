@@ -2080,7 +2080,6 @@
     "X86SIM_UNITY_DEVICE": "1"
    },
    "alive_s": 90,
-   "known": "x86sim#231 (fixed by x86sim#240): Boehm GC's incremental mark reads ~130 running threads with thread_get_state, ~0.4 s each with the GC lock held (main thread not answering, ~3% CPU)",
    "note": "Unity 6000.3.9f1 (Linux editor, iOS Build Support, an activated licence), IL2CPP device build converted at install as #231's app; SoccerTwos plays by itself (Inference Engine agents). The churn script makes the GC run every few seconds with ~120 threads"
   }
  ]
