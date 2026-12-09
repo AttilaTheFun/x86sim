@@ -560,7 +560,10 @@ constexpr uint32_t kTs64Count = 68, kUnifiedCount = 70, kNeonCount = 132;
 // exit and be freed meanwhile (GitHub issue #231: the target was looked up once and then waited for and read without a
 // hold on it, so a thread exiting during a GC's scan could be read after its GuestThread was freed). false: no such
 // guest thread (Darling answers, as for a thread that is gone).
-template <class F> bool with_state_target(GuestThread &t, int flavor, F fn) {
+// running_ok: a target no thread_suspend of this process holds is read as it runs, at once, as XNU answers
+// thread_get_state of a running thread (issue #231 again: Boehm GC's incremental mark reads every thread's registers
+// without suspending them; waiting for a park that never comes took ~0.4 s per thread with the GC's lock held).
+template <class F> bool with_state_target(GuestThread &t, int flavor, F fn, bool running_ok = false) {
     if (flavor != kArmThreadState && flavor != kArmThreadState64 && flavor != kArmNeonState64) return false;
     const uint32_t port = (uint32_t)t.x(0);
     if (port_of(t) == port) { fn(t); return true; }
@@ -569,13 +572,14 @@ template <class F> bool with_state_target(GuestThread &t, int flavor, F fn) {
             std::lock_guard<std::mutex> l(g_reg_mu);
             GuestThread *g = find_port(port);
             if (!g || !g->jit) return false;
-            if (g->susp_parked.load() || k >= 4000) { fn(*g); return true; }
+            if (g->susp_parked.load() || (running_ok && g->susp_req.load() <= 0) || k >= 4000) { fn(*g); return true; }
         }
         usleep(50);
     }
 }
 void log_target(const char *what, uint32_t port, GuestThread *g, std::atomic<int> &n, int max) {
-    if (n++ < max) logf("%s(%#x): %s", what, (unsigned)port, !g ? "to Darling" : g->susp_parked.load() ? "guest thread, parked" : "guest thread, NOT parked");
+    if (n++ < max)
+        logf("%s(%#x): %s", what, (unsigned)port, !g ? "to Darling" : g->susp_parked.load() ? "guest thread, parked" : g->susp_req.load() <= 0 ? "guest thread, running" : "guest thread, NOT parked");
 }
 void get_state(GuestThread &t, GuestThread &g, int flavor) {
     auto *cnt = (uint32_t *)t.x(3);
@@ -609,7 +613,7 @@ void h_thread_get_state(GuestThread &t, u32 i) {
     static std::atomic<int> nlog{0};
     const int flavor = (int)t.x(1);
     const uint32_t port = (uint32_t)t.x(0);
-    if (!with_state_target(t, flavor, [&](GuestThread &g) { log_target("thread_get_state", port, &g, nlog, 4); get_state(t, g, flavor); })) {
+    if (!with_state_target(t, flavor, [&](GuestThread &g) { log_target("thread_get_state", port, &g, nlog, 4); get_state(t, g, flavor); }, true)) {
         log_target("thread_get_state", port, nullptr, nlog, 4);
         h_generic(t, i);
     }
@@ -636,8 +640,29 @@ void h_thread_get_register_pointer_values(GuestThread &t, u32 i) {
         if (sp) { const u64 s = j.GetSP(); *sp = s > 128 ? s - 128 : 0; }
         *len = out;
         t.set_x(0, in == 0 || out > in ? 52 /* KERN_INSUFFICIENT_BUFFER_SIZE */ : 0);
-    });
+    }, true);
     if (!found) { log_target("thread_get_register_pointer_values", port, nullptr, nlog, 2); h_generic(t, i); }
+}
+// thread_suspend / thread_resume: Darling's, counted per guest thread of this process (with_state_target: whether a
+// read waits for the target to park). Only successful calls count; a thread suspending itself is not counted (it is
+// running again when the call returns).
+static void count_susp(GuestThread &t, uint32_t port, int d) {
+    if (port_of(t) == port) return;
+    std::lock_guard<std::mutex> l(g_reg_mu);
+    if (GuestThread *g = find_port(port)) {
+        if (d > 0) g->susp_req++;
+        else if (g->susp_req.load() > 0) g->susp_req--;
+    }
+}
+void h_thread_suspend(GuestThread &t, u32 i) {
+    const uint32_t port = (uint32_t)t.x(0);
+    h_generic(t, i);
+    if ((uint32_t)t.x(0) == 0) count_susp(t, port, 1);
+}
+void h_thread_resume(GuestThread &t, u32 i) {
+    const uint32_t port = (uint32_t)t.x(0);
+    h_generic(t, i);
+    if ((uint32_t)t.x(0) == 0) count_susp(t, port, -1);
 }
 void h_thread_set_state(GuestThread &t, u32 i) {
     const int flavor = (int)t.x(1);
