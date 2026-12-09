@@ -84,6 +84,7 @@ struct GuestThread final : Dynarmic::A64::UserCallbacks {
     bool native = false;                  // inside a thunk handler (not in a nested call())
     int tid = 0;
     std::atomic<int> susp_pending{0}, susp_at_safe{0}, susp_parked{0};
+    std::atomic<int> susp_req{0};         // thread_suspend calls on it from this process, minus thread_resume
     int susp_tries = 0;
     void *susp_timer = nullptr;
     void susp_safe_point();               // parks here if a suspension is pending
@@ -285,6 +286,8 @@ void susp_thread_fini(GuestThread &t);
 void h_thread_get_state(GuestThread &t, u32 i);
 void h_thread_set_state(GuestThread &t, u32 i);
 void h_thread_get_register_pointer_values(GuestThread &t, u32 i);
+void h_thread_suspend(GuestThread &t, u32 i);
+void h_thread_resume(GuestThread &t, u32 i);
 // Special handlers for libsystem functions (handlers.cpp). Returns null if the export needs no special handling.
 Handler special_handler(const std::string &name, int *nfixed, const char **native_name);
 bool special_needs_native(const std::string &name);
