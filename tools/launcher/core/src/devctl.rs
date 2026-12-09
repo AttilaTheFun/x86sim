@@ -103,6 +103,13 @@ enum Cmd {
         relaunch: bool,
         #[arg(long, default_value_t = 40, allow_negative_numbers = true)]
         lines: i64,
+        /// the last N lines of the translator's log of its newest run (the running one): guest signals, faults, GC
+        /// suspends (0: none)
+        #[arg(long, default_value_t = 20)]
+        translator: usize,
+        /// only the translator log's lines that contain this text
+        #[arg(long)]
+        grep: Option<String>,
     },
 }
 
@@ -300,7 +307,7 @@ impl Ctx<'_, '_> {
             Cmd::Fidelity { mode } => self.fidelity(mode),
             Cmd::Erase { force } => self.erase(force),
             Cmd::Clone { name } => self.clone_to(&name.join(" ")),
-            Cmd::Applog { bundle, follow, relaunch, lines } => self.applog(&bundle, follow, relaunch, lines),
+            Cmd::Applog { bundle, follow, relaunch, lines, translator, grep } => self.applog(&bundle, follow, relaunch, lines, translator, grep.as_deref()),
         }
     }
 
@@ -644,7 +651,7 @@ impl Ctx<'_, '_> {
         Ok(())
     }
 
-    fn applog(&mut self, bid: &str, mut follow: bool, relaunch: bool, n: i64) -> Result<()> {
+    fn applog(&mut self, bid: &str, mut follow: bool, relaunch: bool, n: i64, tn: usize, grep: Option<&str>) -> Result<()> {
         let dev = self.dev.clone();
         let devname = dev.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let (_, exe) = app_bundle(&dev, bid).with_context(|| format!("x86sim logs: no app {bid} on {devname} (x86sim listapps)"))?;
@@ -675,6 +682,23 @@ impl Ctx<'_, '_> {
         // why its last run that aborted did (abort_with_payload / abort_with_reason, dyld's halts)
         if let Some((apath, why)) = last_abort(&dev, &exe) {
             self.out(&format!("\n== abort reason, {} ({})\n{why}", local_time(mtime(&apath)), apath.display()));
+        }
+        // the translator's log of its newest run (the running one): what it says besides a crash (guest signals,
+        // GC suspends, a fault the app survived)
+        if tn > 0 {
+            match newest_translator_log(&dev, &exe) {
+                Some(p) => {
+                    let t = String::from_utf8_lossy(&std::fs::read(&p).unwrap_or_default()).into_owned();
+                    let all: Vec<&str> = t.lines().filter(|l| grep.is_none_or(|g| l.contains(g))).collect();
+                    let pid = p.file_name().unwrap_or_default().to_string_lossy().rsplit('.').nth(1).unwrap_or("").to_string();
+                    let matching = grep.map(|g| format!(", {} matching {g:?}", all.len())).unwrap_or_default();
+                    self.out(&format!("\n== translator log of pid {pid}, {} lines{matching}, last written {} ({}; last {tn})", t.lines().count(), local_time(mtime(&p)), p.display()));
+                    for l in &all[all.len().saturating_sub(tn)..] {
+                        self.out(l);
+                    }
+                }
+                None => self.out(&format!("\n== no translator log for {exe} (this boot or the last)")),
+            }
         }
         let mut logs: Vec<PathBuf> = logs_of(&[dev.join("data/var/log")], &format!("oslog.{exe}"));
         logs.sort_by_key(|p| mtime(p));
@@ -825,7 +849,16 @@ fn newest_first(mut v: Vec<PathBuf>) -> Vec<PathBuf> {
 
 /// Where the first sign of a crash is in a translator log
 pub fn crash_at(txt: &str) -> Option<usize> {
-    ["no guest handler", "SIGABRT (code", "fatal native fault", "guest fault at pc", "translator fatal: "].iter().filter_map(|m| txt.find(m)).min()
+    CRASH_MARKS.iter().filter_map(|m| txt.find(m)).min()
+}
+
+/// What a translator log says when its process died of a fault or a signal the guest did not handle (in the order of
+/// crash_at: the first one is where the crash starts)
+pub const CRASH_MARKS: &[&str] = &["no guest handler", "SIGABRT (code", "fatal native fault", "guest fault at pc", "guest exception ", "no guest action: default action", "translator fatal: "];
+
+/// The translator log of the newest run of `exe` (the running one while it runs)
+pub fn newest_translator_log(dev: &Path, exe: &str) -> Option<PathBuf> {
+    newest_first(logs_of(&translator_dirs(dev), exe)).into_iter().next()
 }
 
 /// The translator's log folders of this boot and the last one (in the device's prefix)

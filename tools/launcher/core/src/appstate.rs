@@ -64,6 +64,9 @@ pub struct AppStates {
     pub phone: String,
     /// the app asked for, or every running app
     pub apps: Vec<AppState>,
+    /// the device is locked: the Lock Screen is up and apps are behind it (None: SpringBoard did not say)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
 }
 
 /// Installed apps (simctl listapps --json): bundle id -> its Info (Path, CFBundleExecutable, CFBundleDisplayName ...)
@@ -174,8 +177,50 @@ fn app_pids(app: &Value, pids: &[u32]) -> Vec<u32> {
         .collect()
 }
 
-/// The app's state from its own simax reader (foreground / background), or what its process says (suspended)
-fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>) -> String {
+/// The app's state from its own simax reader (foreground / background), or what its process says (suspended).
+/// Inactive is mostly a moment: an app going to the background (Home, the app switcher, the lock) is inactive until
+/// it has run its resign / background handlers, which under the translator can take a second or two, and an agent
+/// asking then read "foreground (inactive)" for an app behind the home screen. So an inactive app is asked again
+/// for up to INACTIVE_SETTLE until it is something else; one that stays inactive is on screen under something
+/// (Control Center, an alert, Notification Center) or behind the Lock Screen (`locked`).
+fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>, sb: &Springboard) -> String {
+    // FrontBoard suspended it: not asked (a request to a suspended app waits in its socket after the client gave up,
+    // and its answer went into a closed connection when it came back: SIGPIPE killed it)
+    if sb.suspended.contains(&pid) {
+        return "suspended".into();
+    }
+    let locked = sb.locked;
+    let t0 = std::time::Instant::now();
+    loop {
+        let st = ui_state_now(inst, pid, host_pid, procs);
+        if st != "foreground (inactive)" {
+            return st;
+        }
+        if t0.elapsed() >= INACTIVE_SETTLE {
+            return if locked == Some(true) { "foreground (inactive, behind the Lock Screen)".into() } else { st };
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
+/// SpringBoard's word on the device (its simax `info`): locked, and the processes FrontBoard suspended
+#[derive(Default)]
+struct Springboard {
+    locked: Option<bool>,
+    suspended: std::collections::HashSet<u32>,
+}
+
+impl Springboard {
+    fn of(inst: &Instance) -> Springboard {
+        let v = crate::ax::springboard_info(inst).unwrap_or_default();
+        Springboard { locked: v["locked"].as_bool(), suspended: v["suspended"].as_array().into_iter().flatten().filter_map(Value::as_u64).map(|p| p as u32).collect() }
+    }
+}
+
+/// How long an inactive app is given to become active or go to the background (ui_state)
+const INACTIVE_SETTLE: Duration = Duration::from_secs(2);
+
+fn ui_state_now(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>) -> String {
     if procs.get(&host_pid).is_some_and(|r| r.state == 'T' || r.state == 't') {
         return "suspended".into();
     }
@@ -223,6 +268,11 @@ pub(crate) fn launchd_log(inst: &Instance) -> String {
 fn abort_line(text: &str) -> Option<String> {
     if let Some(l) = text.lines().filter_map(|l| l.split_once("translator fatal: ")).next_back() {
         return Some(format!("translator: {}", l.1.trim()));
+    }
+    // a fault, exception or signal no guest handler took (SIGSEGV / SIGBUS / SIGTRAP; one sent by kill), or a fault in
+    // native code
+    if let Some(l) = text.lines().find(|l| ["guest fault at pc", "fatal native fault", "guest exception ", "no guest action: default action"].iter().any(|m| l.contains(m))) {
+        return Some(format!("translator: {}", l.trim()));
     }
     let l = text.lines().rev().find(|l| (l.contains("abort_with_payload") || l.contains("abort_with_reason")) && l.contains("namespace"))?;
     let i = l.find("namespace")?;
@@ -296,9 +346,16 @@ fn sample(procs: &HashMap<u32, Row>, pids: &[u32]) -> HashMap<u32, u64> {
 
 /// The state of one app, or (bundle None) of every app running on the phone
 pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>> {
+    Ok(states(inst, bundle)?.apps)
+}
+
+/// `app_state` with the device's lock state (`x86sim app-state --json`, MCP app_state)
+pub fn states(inst: &Instance, bundle: Option<&str>) -> Result<AppStates> {
     let apps = installed(inst)?;
+    let sb = Springboard::of(inst);
+    let of = |apps: Vec<AppState>| AppStates { phone: inst.name.clone(), apps, locked: sb.locked, ..Default::default() };
     if let Some(b) = bundle.filter(|b| !apps.contains_key(*b)) {
-        return Ok(vec![system_state(inst, b)]);
+        return Ok(of(vec![system_state(inst, b)]));
     }
     let log = launchd_log(inst);
     let hz = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as f64;
@@ -337,7 +394,7 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
                 Proc {
                     pid,
                     host_pid: p,
-                    state: ui_state(inst, pid, p, &procs2),
+                    state: ui_state(inst, pid, p, &procs2, &sb),
                     memory_mb: mb(status_kb(&read(&format!("/proc/{p}/status")), "VmRSS:")),
                     cpu_pct: cpu.round(),
                     uptime_ms: ((now - start).max(0.0) * 1000.0) as u64,
@@ -359,7 +416,18 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
         });
     }
     out.sort_by(|a, b| a.bundle_id.cmp(&b.bundle_id));
-    Ok(out)
+    Ok(of(out))
+}
+
+impl AppStates {
+    /// One line per app (or "no app running"), and whether the device is locked
+    pub fn text(&self) -> String {
+        let mut t = if self.apps.is_empty() { "no app running".to_string() } else { self.apps.iter().map(|x| x.text()).collect::<Vec<_>>().join("\n") };
+        if self.locked == Some(true) {
+            t += "\ndevice locked: the Lock Screen is up (sim_system unlock)";
+        }
+        t
+    }
 }
 
 /// A bundle id that is no installed app: a process of the system whose launchd label (or app bundle id) it is,
@@ -515,5 +583,14 @@ mod tests {
             abort_line("_abort_with_payload: namespace 6 code 0x4: x (lr 0x1)\ntranslator fatal: dynarmic assertion failed: !conf.shared_translations: dynarmic: shared code cache full (67108864 bytes)\nSIGABRT (code -6 pid 7) on tid 7\n").as_deref(),
             Some("translator: dynarmic assertion failed: !conf.shared_translations: dynarmic: shared code cache full (67108864 bytes)")
         );
+        assert_eq!(
+            abort_line("jitcache: loaded\nguest fault at pc 0x1e674be84 cache (signal 11): no guest handler, killing pid 1944\n").as_deref(),
+            Some("translator: guest fault at pc 0x1e674be84 cache (signal 11): no guest handler, killing pid 1944")
+        );
+        assert_eq!(
+            abort_line("signal 11 sent by pid 0 (code 0), no guest action: default action\n").as_deref(),
+            Some("translator: signal 11 sent by pid 0 (code 0), no guest action: default action")
+        );
+        assert_eq!(abort_line("fatal native fault (rip not in JIT code): killing pid 7\n").as_deref(), Some("translator: fatal native fault (rip not in JIT code): killing pid 7"));
     }
 }

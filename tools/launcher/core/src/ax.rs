@@ -937,6 +937,19 @@ pub fn interface_rot(o: u64) -> u32 {
     }
 }
 
+/// SpringBoard's `info` (its `locked`: the Lock Screen is up; `suspended`), None when it does not answer
+pub fn springboard_info(inst: &Instance) -> Option<Value> {
+    endpoints(inst)
+        .into_iter()
+        .filter(|e| e.fg && fg_bundle(&e.sock) == SPRINGBOARD)
+        .find_map(|e| ask(&e.sock, &json!({"op": "info"}), Duration::from_millis(1500)).ok().flatten().filter(|v| v.get("error").is_none()))
+}
+
+/// The device is locked (SpringBoard's Lock Screen is up), None when SpringBoard does not say
+pub fn locked(inst: &Instance) -> Option<bool> {
+    springboard_info(inst).and_then(|v| v["locked"].as_bool())
+}
+
 /// The bundle id a process's `.fg` marker names (simax writes it), for messages about a process that did not answer
 pub(crate) fn fg_bundle(sock: &Path) -> String {
     std::fs::read_to_string(sock.with_extension("fg")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "?".into())
@@ -2513,6 +2526,57 @@ pub fn press(inst: &Instance, button: &str, ms: u64, after: After) -> Result<Out
     Ok(outcome(inst, format!("pressed {button}"), before, after))
 }
 
+/// Waits up to `t` for SpringBoard to say the device is `want` (locked or not)
+fn wait_locked(inst: &Instance, want: bool, t: Duration) -> bool {
+    let end = Instant::now() + t;
+    loop {
+        if locked(inst) == Some(want) {
+            return true;
+        }
+        if Instant::now() >= end || crate::cancel::check().is_err() {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
+/// Locks (`want` true) or unlocks an iPhone / iPad as a person would, checked against SpringBoard's own word: lock
+/// presses the side (lock) button once; unlock wakes the screen and goes past the Lock Screen with the Home button
+/// (as Apple's simulator's Home does; there is no passcode), then with a swipe up from the bottom edge if the Lock
+/// Screen is still up (the first gesture after waking can land while the screen is still lighting up and be lost).
+/// Answers what it did, one step per entry.
+pub fn set_locked(inst: &Instance, want: bool) -> Result<Vec<String>> {
+    anyhow::ensure!(matches!(inst.platform.as_str(), "ios" | ""), "lock / unlock: iPhone and iPad only ({} is {})", inst.name, inst.platform);
+    let now = locked(inst).ok_or_else(|| anyhow!("{}: SpringBoard does not answer (is it at its home screen?)", inst.name))?;
+    let mut did = vec![];
+    if now == want {
+        did.push(format!("already {}", if want { "locked" } else { "unlocked" }));
+        return Ok(did);
+    }
+    if want {
+        Hid::new(&inst.sock).press_for("lock", 100);
+        did.push("pressed lock".into());
+        anyhow::ensure!(wait_locked(inst, true, Duration::from_secs(3)), "pressed lock, but SpringBoard does not say locked after 3 s");
+        settle(inst, Duration::from_millis(200), Duration::from_millis(1500));
+        return Ok(did);
+    }
+    for i in 0..3 {
+        if i < 2 {
+            Hid::new(&inst.sock).press_for("home", 100);
+            did.push("pressed home".into());
+        } else {
+            swipe_dir(inst, "home", After::None)?;
+            did.push("swiped up from the bottom edge".into());
+        }
+        if wait_locked(inst, false, Duration::from_millis(1500)) {
+            // SpringBoard says unlocked as the Lock Screen starts to slide away: the screen once it is gone
+            settle(inst, Duration::from_millis(200), Duration::from_millis(1000));
+            return Ok(did);
+        }
+    }
+    bail!("{}: still locked after {}", inst.name, did.join(", "))
+}
+
 /// Opens a URL as `simctl openurl` (host/openurl's queue file in the device)
 pub fn open_url(inst: &Instance, url: &str, after: After) -> Result<Outcome> {
     let before = last(inst);
@@ -2563,8 +2627,34 @@ pub fn screenshot(inst: &Instance, div: u32) -> Result<(Vec<u8>, u32, u32)> {
     Ok((png_rgb(&rgb, ow, oh)?, ow as u32, oh as u32))
 }
 
+/// The newest frame upright as RGB, scaled down by `div`, of a part of the screen when `r` = [x, y, width, height] in
+/// points (clipped to the screen): (pixels, width, height)
+pub fn screenshot_rgb(inst: &Instance, div: u32, r: Option<[f64; 4]>) -> Result<(Vec<u8>, usize, usize)> {
+    let sp = front_space(inst);
+    let (rgb, ow, oh, _) = upright_frame(inst, sp.rot, div)?;
+    let Some(r) = r else { return Ok((rgb, ow, oh)) };
+    // pixels per point of this picture
+    let k = if sp.size.0 > 0.0 { ow as f64 / sp.size.0 } else { 1.0 };
+    let px = |v: f64, max: usize| ((v * k).round().max(0.0) as usize).min(max);
+    let (x0, y0, x1, y1) = (px(r[0], ow), px(r[1], oh), px(r[0] + r[2], ow), px(r[1] + r[3], oh));
+    anyhow::ensure!(x1 > x0 && y1 > y0, "region {r:?} is off the screen ({:.0}x{:.0} pt)", sp.size.0, sp.size.1);
+    let (w, h) = (x1 - x0, y1 - y0);
+    let mut out = Vec::with_capacity(w * h * 3);
+    for y in y0..y1 {
+        out.extend_from_slice(&rgb[(y * ow + x0) * 3..(y * ow + x1) * 3]);
+    }
+    Ok((out, w, h))
+}
+
+/// RGB pixels as a JPEG (quality 1-100)
+pub fn jpeg_rgb(rgb: &[u8], w: usize, h: usize, quality: u8) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    jpeg_encoder::Encoder::new(&mut out, quality).encode(rgb, w as u16, h as u16, jpeg_encoder::ColorType::Rgb)?;
+    Ok(out)
+}
+
 /// RGB pixels as a PNG
-pub(crate) fn png_rgb(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
+pub fn png_rgb(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut e = png::Encoder::new(&mut out, w as u32, h as u32);
     e.set_color(png::ColorType::Rgb);

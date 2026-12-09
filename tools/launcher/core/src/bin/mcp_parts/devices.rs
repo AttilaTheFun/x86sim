@@ -18,7 +18,7 @@ pub fn tools(_phone: &Value) -> Vec<Value> {
     vec![
         json!({"name": "sim_delete", "description": "Delete a device (as simctl delete): its folder, its state and run folders, its Darling prefix and the prefix's overlay work folder, its frame ring. phone is required (by name). A running device is refused unless stop=true (it is stopped first); the default device is never deleted. The overlay's work folder holds a root-owned folder: Darling's setuid launcher removes it (no password); with a Darling installed before that, privileged=true removes it through pkexec (a password dialog on the user's desktop), else it is left and the answer says how to remove it.",
                "inputSchema": {"type": "object", "properties": {"phone": {"type": "string"}, "stop": {"type": "boolean"}, "privileged": {"type": "boolean"}}, "required": ["phone"]}}),
-        json!({"name": "app_state", "description": "What an app is doing: installed or not, running or not, its process(es): pid (inside the phone, as app_launch answers), state (foreground, background, suspended; running for a process without UI), memory (MB), CPU % now, uptime; and how its last run ended (launchd's exit line: exit(code), a signal, jetsam, and when). Without bundle_id: every app that is running. A bundle id that is no installed app finds a system process by its launchd label (com.apple.SpringBoard, case-insensitive; system=true); sim_processes lists every process.",
+        json!({"name": "app_state", "description": "What an app is doing: installed or not, running or not, its process(es): pid (inside the phone, as app_launch answers), state (foreground; foreground (inactive): on screen under Control Center, an alert or Notification Center, or behind the Lock Screen; background; suspended; running for a process without UI. An app leaving the screen is inactive for a moment: it is asked again for up to 2 s until it settles), memory (MB), CPU % now, uptime; and how its last run ended (launchd's exit line: exit(code), a signal, jetsam, and when). Without bundle_id: every app that is running. A bundle id that is no installed app finds a system process by its launchd label (com.apple.SpringBoard, case-insensitive; system=true); sim_processes lists every process. locked: the device is locked.",
                "inputSchema": {"type": "object", "properties": {"phone": _phone, "bundle_id": {"type": "string"}}}}),
         json!({"name": "sim_processes", "description": "A phone's processes (system daemons, SpringBoard, apps, extensions): name (the Mach-O), launchd label or bundle id, pid inside the phone (as app_state and launchd's log say), Linux pid (for host tools: perf, gdb, /proc), parent pid, RSS and PSS (MB; PSS splits shared pages, so PSS adds up to what the phone costs), CPU % over 0.3 s, state (R running, S sleeping, T stopped/suspended, Z zombie), threads, uptime. filter: a pid (either kind) or part of a name, label, bundle id or path (case-insensitive). sort: pid (default), name, cpu, rss, pss. limit: at most that many (after sorting).",
                "inputSchema": {"type": "object", "properties": {"phone": _phone, "filter": {"type": "string"}, "sort": {"type": "string", "enum": ["pid", "name", "cpu", "rss", "pss"]}, "limit": {"type": "integer"}}}}),
@@ -48,10 +48,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             "app_state" => {
                 let inst = phone()?;
                 let b = a["bundle_id"].as_str().filter(|b| !b.is_empty());
-                let v = appstate::app_state(&inst, b)?;
-                let text = if v.is_empty() { "no app running".to_string() } else { v.iter().map(|x| x.text()).collect::<Vec<_>>().join("\n") };
-                let mut r = x86sim_core::json::value(&appstate::AppStates { phone: inst.name.clone(), apps: v, ..Default::default() })?;
-                r["text"] = json!(text);
+                let v = appstate::states(&inst, b)?;
+                let mut r = x86sim_core::json::value(&v)?;
+                r["text"] = json!(v.text());
                 Ok(r)
             }
             "sim_processes" => {

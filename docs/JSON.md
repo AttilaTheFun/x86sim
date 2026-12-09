@@ -374,6 +374,7 @@ One element on screen. Frames are in screen points (UIKit's, of the current inte
 | field | type | present | meaning |
 |---|---|---|---|
 | `apps` | [AppState] | always | the app asked for, or every running app |
+| `locked` | boolean | optional | the device is locked: the Lock Screen is up and apps are behind it (None: SpringBoard did not say) |
 | `phone` | string | always |  |
 | `schema` | 1 | always | the layout version of this JSON |
 
@@ -474,6 +475,7 @@ A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|sta
 | field | type | present | meaning |
 |---|---|---|---|
 | `changed` | boolean | always | this call changed the setting |
+| `cpu_missing` | string | optional | why `cpu` is not among them (no CPU Vulkan device, lavapipe) and how to get it; absent when it is there |
 | `gpu` | string or null | always | its GPU setting: auto, cpu or a GPU's id |
 | `gpu_label` | string or null | always | that setting in words |
 | `gpus` | [Gpu] | always | the host's Vulkan devices |
@@ -842,6 +844,7 @@ One device for tools: what the hub shows on a card.
 | `id` | string | always | its folder (device-a64-NAME) |
 | `input` | string | optional | at home: its input (health.rs): "ready", or what is wrong ("down: ...", "none: ..."); None: not checked |
 | `installed` | boolean | always |  |
+| `locked` | boolean | optional | locked: SpringBoard's Lock Screen is up (sim_system unlock); None: not known (not running, its shell does not say, or it does not answer now). From the liveness probe, at most a few seconds old |
 | `memory_mb` | number | always |  |
 | `model` | string | always |  |
 | `name` | string | always |  |

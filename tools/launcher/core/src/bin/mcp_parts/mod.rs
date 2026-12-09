@@ -57,12 +57,32 @@ mod mcp_capture;
 #[path = "hold.rs"]
 mod mcp_hold;
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_steps_checked_before_any_runs() {
+        let b = |steps: Value| unknown_args("batch", &json!({"steps": steps}));
+        assert_eq!(b(json!([{"tool": "wait", "seconds": 1}, {"tool": "swipe", "direction": "up"}])), None);
+        let e = b(json!([{"tool": "wait", "seconds": 1}, {"tool": "swipe", "direction": "sideways"}])).unwrap();
+        assert!(e.starts_with("swipe (batch step 2): direction: \"sideways\" is not one of") && e.ends_with("nothing ran (every step is checked before the first one runs)"), "{e}");
+        let e = b(json!([{"tool": "tap", "x": "ten", "y": 3}])).unwrap();
+        assert!(e.starts_with("tap (batch step 1): x: \"ten\" is not a number;"), "{e}");
+        assert!(b(json!([{"tool": "wait", "seconds": 1}, {"tool": "nope"}])).unwrap().starts_with("nope (batch step 2): no such tool;"));
+        assert!(b(json!([{"tool": "pinch", "zoom": 2}])).unwrap().contains("no argument \"zoom\""));
+        assert_eq!(b(json!([{"tool": "pinch", "scale": 0.5}])), None);
+        // a type given as a list ("boolean" or "string") takes either
+        assert_eq!(b(json!([{"tool": "screenshot", "marks": "actionable"}, {"tool": "screenshot", "marks": true}])), None);
+    }
+}
+
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
     let priority = json!({"type": "string", "enum": x86sim_core::queue::PRIORITIES, "description": "your place among those you work with (the same X86SIM_GROUP; default: this session alone) while you wait: background (nice to have: takes free room only, nothing is stopped for it), normal (default), high. It never moves you ahead of another group"});
     let after = json!({"type": "string", "enum": ["full", "diff", "none"], "description": "what to answer with after the action settled: the whole screen (default), only what changed, or nothing"});
     let mut t = json!([
-        {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping, or unresponsive: its processes run but SpringBoard has not answered for 10 s or more, restart it with sim_restart), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
+        {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping, or unresponsive: its processes run but SpringBoard has not answered for 10 s or more, restart it with sim_restart), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known), locked (the Lock Screen is up: sim_system unlock; from the last few seconds' check) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": "sim_status", "description": "Same as phones_list (kept for older clients).",
          "inputSchema": {"type": "object", "properties": {}}},
@@ -96,8 +116,8 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "button": {"type": "string", "enum": ["up", "down", "left", "right", "a", "b", "x", "y", "l1", "r1", "l2", "r2"]}, "action": {"type": "string", "enum": ["press", "down", "up"]}, "stick": {"type": "string", "enum": ["left", "right"]}, "x": {"type": "number"}, "y": {"type": "number"}}}},
         {"name": "sim_pointer", "description": "An iPad's mouse, as Apple's simulator's pointer capture (the iPad gets a mouse at the first call and draws its pointer; remove takes it away), or a Vision Pro's pointer: move by dx, dy points (the iPad speeds large moves up), at: put it at x, y (0..1 of the screen as shown, exact), click, button down / up, scroll by dx, dy (positive dy: down the page).",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["move", "at", "click", "down", "up", "scroll", "remove"]}, "dx": {"type": "number"}, "dy": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"}}, "required": ["action"]}},
-        {"name": "sim_system", "description": "Apple simulator controls without a button of their own: app_switcher (iPhone / iPad: the home button pressed twice), standby_show / standby_hide (iPhone StandBy; SpringBoard shows it when the device is locked and in landscape: sim_orientation, sim_button lock then home), double_tap / wrist_flick (Apple Watch hand gestures: the Smart Stack opens / closes on the watch face), trackpad_on / trackpad_off (an iPad's trackpad device, as Apple's Simulate Trackpad; its gestures are not simulated).",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["app_switcher", "standby_show", "standby_hide", "double_tap", "wrist_flick", "trackpad_on", "trackpad_off"]}}, "required": ["action"]}},
+        {"name": "sim_system", "description": "Apple simulator controls without a button of their own: lock / unlock (iPhone, iPad; Device > Lock, and past the Lock Screen: a side button press to lock; to unlock, Home presses, then a swipe up from the bottom edge, until SpringBoard says unlocked; answers once it does, an error if it does not; phones_list, app_state and snapshot say locked), app_switcher (iPhone / iPad: the home button pressed twice), standby_show / standby_hide (iPhone StandBy; SpringBoard shows it when the device is locked and in landscape: sim_orientation, sim_button lock then home), double_tap / wrist_flick (Apple Watch hand gestures: the Smart Stack opens / closes on the watch face), trackpad_on / trackpad_off (an iPad's trackpad device, as Apple's Simulate Trackpad; its gestures are not simulated).",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["lock", "unlock", "app_switcher", "standby_show", "standby_hide", "double_tap", "wrist_flick", "trackpad_on", "trackpad_off"]}}, "required": ["action"]}},
         {"name": "sim_memory_warning", "description": "Simulate Memory Warning: every process gets the memory-pressure event (apps: didReceiveMemoryWarning).", "inputSchema": {"type": "object", "properties": {"phone": phone}}},
         {"name": "sim_stop", "description": "Stop a device (only that device).", "inputSchema": {"type": "object", "properties": {"phone": phone}}},
         {"name": "sim_restart", "description": "Restart a device (stop, then start with its current features and the pre-translated code). Returns at once; poll phones_list.",
@@ -126,16 +146,19 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "direction": {"type": "string", "enum": ["up", "down", "left", "right"]}, "max_steps": {"type": "integer"}, "after": after}, "required": ["target"]}},
         {"name": "swipe", "description": "A quick swipe (with momentum): direction up/down/left/right from the middle of the screen, or a system gesture: home (up from the bottom edge), notifications, controlcenter, back (from the left edge); or from x1,y1 to x2,y2 in points over ms.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "direction": {"type": "string", "enum": ["up", "down", "left", "right", "home", "notifications", "controlcenter", "back"]}, "x1": {"type": "number"}, "y1": {"type": "number"}, "x2": {"type": "number"}, "y2": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
-        {"name": "pinch", "description": "A two-finger pinch (zoom a map, photo or web page): fingers on a line through the center (target as tap, or x and y in points; default the screen's middle), half their distance going from radius (default 60) to to_radius (larger zooms in, smaller zooms out; default radius*2.5) over ms (default 500). rotate: degrees the fingers turn (clockwise; a two-finger rotation, e.g. a map's heading; with to_radius = radius it only turns). iPhone and iPad.",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "radius": {"type": "number"}, "to_radius": {"type": "number"}, "rotate": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
-        {"name": "wait_for", "description": "Wait until an element (target as tap: text matched exactly, then by prefix, then as a part of the label; @ref, id:...) is on screen, or with gone=true until it is not; timeout seconds (default 20). Wakes on every new frame (no fixed polling). Answers with the screen.",
+        {"name": "pinch", "description": "A two-finger pinch (zoom a map, photo or web page): fingers on a line through the center (target as tap, or x and y in points; default the screen's middle), half their distance going from radius (default 60) to to_radius (larger zooms in, smaller zooms out; default radius*2.5), or by scale (to_radius = radius * scale: 2 zooms in twice, 0.5 out) over ms (default 500). rotate: degrees the fingers turn (clockwise; a two-finger rotation, e.g. a map's heading; with to_radius = radius it only turns). iPhone and iPad.",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "radius": {"type": "number"}, "to_radius": {"type": "number"}, "scale": {"type": "number", "exclusiveMinimum": 0}, "rotate": {"type": "number"}, "ms": {"type": "integer"}, "after": after}}},
+        {"name": "wait_for", "description": "Wait until an element (target as tap: text matched exactly, then by prefix, then as a part of the label; @ref, id:...) is on screen, or with gone=true until it is not; timeout seconds (default 20). Wakes on every new frame (no fixed polling). Answers with the screen. To let time pass without waiting for anything, use wait.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "gone": {"type": "boolean"}, "timeout": {"type": "number"}}, "required": ["target"]}},
         {"name": "press", "description": "Press a hardware button (home, lock, side, volup, voldown, siri, action, ...; as sim_button) and answer with the screen after it.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "button": {"type": "string"}, "ms": {"type": "integer"}, "after": after}, "required": ["button"]}},
         {"name": "sim_keyboard", "description": "Apple Simulator's I/O > Keyboard. software: on / off / toggle the on-screen keyboard while a hardware keyboard is connected (Toggle Software Keyboard, Cmd-K; it shows while a text field is focused). hardware: connect / disconnect / toggle the simulated hardware keyboard (Connect Hardware Keyboard, Shift-Cmd-K; disconnected, the software keyboard shows on every focus as on a device; kept across boots, also for a device that is off). status: both states. Typing (type, key) works either way; snapshot lists the keyboard's keys (role key) while it is up. Answers with the screen.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "keyboard": {"type": "string", "enum": ["software", "hardware", "status"]}, "action": {"type": "string", "enum": ["on", "off", "toggle", "connect", "disconnect"]}, "after": after}, "required": ["keyboard"]}},
-        {"name": "screenshot", "description": "The screen as an image (PNG), upright. Default scale: one pixel per point, so positions match the snapshot's coordinates; scale=1 for full device pixels, 2 for half, etc. (a divisor). marks=true: every element of a fresh snapshot outlined with its @ref beside it (marks=actionable: only controls, links, fields, icons and [ocr] text), the snapshot's text alongside, for working from the image; ocr=true marks the whole screen's text read from pixels too. target=@e3 (or id:..., or text): only that element, cropped with a margin. path: also write the PNG to a file.",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "scale": {"type": "integer"}, "marks": {"type": ["boolean", "string"], "description": "true | actionable"}, "target": {"type": "string"}, "ocr": {"type": "boolean"}, "path": {"type": "string", "description": "also save the PNG to this file on this machine (the answer names it)"}}}},
+        {"name": "screenshot", "description": "The screen as an image (PNG), upright. Default scale: one pixel per point, so positions match the snapshot's coordinates; scale=1 for full device pixels, 2 for half, etc. (a divisor). marks=true: every element of a fresh snapshot outlined with its @ref beside it (marks=actionable: only controls, links, fields, icons and [ocr] text), the snapshot's text alongside, for working from the image; ocr=true marks the whole screen's text read from pixels too. target=@e3 (or id:..., or text): only that element, cropped with a margin; region=[x, y, width, height] in points: only that part of the screen. path: also write the picture to a file. format=jpeg (quality 1-100, default 80): a smaller picture for photos and games. It is the newest frame; right after an action (yours or anyone's input within 1.5 s) it first waits for the screen to settle (up to 1.5 s); settle=true always waits, settle=false never does.",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "scale": {"type": "integer"}, "marks": {"type": ["boolean", "string"], "description": "true | actionable"}, "target": {"type": "string"}, "ocr": {"type": "boolean"}, "path": {"type": "string", "description": "also save the picture to this file on this machine (the answer names it)"},
+            "format": {"type": "string", "enum": ["png", "jpeg"]}, "quality": {"type": "integer", "minimum": 1, "maximum": 100},
+            "region": {"type": "array", "items": {"type": "number"}, "description": "[x, y, width, height] in points"},
+            "settle": {"type": "boolean", "description": "wait for the screen to stand still first (default: only right after an action)"}}}},
         {"name": "open_url", "description": "Open a URL (web page in Safari, deep link, prefs:/settings link) as simctl openurl, and answer with the screen.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "url": {"type": "string"}, "after": after}, "required": ["url"]}},
         {"name": "app_terminate", "description": "Stop a running app by bundle id (simctl terminate) and answer with the screen.",
@@ -204,10 +227,46 @@ fn unknown_args(name: &str, args: &Value) -> Option<String> {
         return Some(e);
     }
     if name == "batch" {
+        // every step is checked before the first runs: a bad step says so, and that nothing ran
+        let none_ran = "; nothing ran (every step is checked before the first one runs)";
         for (i, st) in args["steps"].as_array().into_iter().flatten().enumerate() {
-            if let Some(e) = st["tool"].as_str().and_then(|tn| check(tn, st, &format!(" (batch step {})", i + 1))) {
-                return Some(e);
+            let at = format!(" (batch step {})", i + 1);
+            let Some(tn) = st["tool"].as_str().filter(|t| *t != "batch") else { return Some(format!("batch step {}: a \"tool\" other than batch{none_ran}", i + 1)) };
+            let Some(t) = tools.as_array().and_then(|v| v.iter().find(|t| t["name"] == tn)) else {
+                return Some(format!("{tn}{at}: no such tool{none_ran}"));
+            };
+            if let Some(e) = check(tn, st, &at).or_else(|| bad_values(&t["inputSchema"]["properties"], st).map(|e| format!("{tn}{at}: {e}"))) {
+                return Some(format!("{e}{none_ran}"));
             }
+        }
+    }
+    None
+}
+
+/// An argument whose value its schema does not take: a type (string, number, integer, boolean, array, object) or an
+/// enum it is not in. Checked for a batch's steps before any runs (a single call's tool says so itself).
+fn bad_values(props: &Value, args: &Value) -> Option<String> {
+    let fits = |ty: &str, v: &Value| match ty {
+        "string" => v.is_string(),
+        "number" => v.is_number(),
+        "integer" => v.is_i64() || v.is_u64() || v.as_f64().is_some_and(|f| f.fract() == 0.0),
+        "boolean" => v.is_boolean(),
+        "array" => v.is_array(),
+        "object" => v.is_object(),
+        _ => true,
+    };
+    for (k, v) in args.as_object()?.iter().filter(|(k, v)| k.as_str() != "tool" && !v.is_null()) {
+        let Some(p) = props.get(k) else { continue };
+        let types: Vec<&str> = match &p["type"] {
+            Value::String(t) => vec![t.as_str()],
+            Value::Array(a) => a.iter().filter_map(|t| t.as_str()).collect(),
+            _ => vec![],
+        };
+        if !types.is_empty() && !types.iter().any(|t| fits(t, v)) {
+            return Some(format!("{k}: {v} is not a {}", types.join(" or ")));
+        }
+        if let Some(e) = p["enum"].as_array().filter(|e| !e.contains(v)) {
+            return Some(format!("{k}: {v} is not one of {}", e.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ")));
         }
     }
     None
@@ -240,7 +299,8 @@ fn phone_of(a: &Value, cfg: &aot::Config) -> anyhow::Result<instance::Instance> 
 enum Answer {
     Json(Value),
     Text(String, Option<Value>),
-    Image(String, String),
+    /// base64, caption, MIME type
+    Image(String, String, &'static str),
     /// MCP content parts as they are (batch)
     Parts(Vec<Value>),
 }
@@ -250,7 +310,7 @@ fn parts_of(a: Answer) -> Vec<Value> {
     match a {
         Answer::Json(v) => vec![json!({"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()})],
         Answer::Text(t, _) => vec![json!({"type": "text", "text": t})],
-        Answer::Image(b64, caption) => vec![json!({"type": "image", "data": b64, "mimeType": "image/png"}), json!({"type": "text", "text": caption})],
+        Answer::Image(b64, caption, mime) => vec![json!({"type": "image", "data": b64, "mimeType": mime}), json!({"type": "text", "text": caption})],
         Answer::Parts(p) => p,
     }
 }
@@ -303,7 +363,41 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     }
     let r = call_json(name, a);
     note_use(name, a);
+    if !READ_ONLY.contains(&name) && has_phone(name) {
+        let cfg = aot::Paths::new(&aot::Paths::default_jc()).load_config();
+        if let Ok(i) = phone_of(a, &cfg) {
+            LAST_ACT.lock().unwrap_or_else(|e| e.into_inner()).insert(i.dir, std::time::Instant::now());
+        }
+    }
     r
+}
+
+/// When this server last acted on each device (any tool that is not read-only): a screenshot right after waits for
+/// the screen to settle
+static LAST_ACT: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<std::path::PathBuf, std::time::Instant>>> = std::sync::LazyLock::new(Default::default);
+
+/// An action on the device within the last 1.5 s: this server's, or any input (host/indigohid marks
+/// <device>/data/tmp/x86sim-input at most once a second: a mark within 2.5 s covers an input within 1.5 s)
+fn recent_input(inst: &instance::Instance) -> bool {
+    let ours = LAST_ACT.lock().unwrap_or_else(|e| e.into_inner()).get(&inst.dir).is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(1500));
+    ours || std::fs::metadata(inst.dir.join("data/tmp/x86sim-input")).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|e| e < std::time::Duration::from_millis(2500))
+}
+
+/// A PNG as JPEG (quality 1-100)
+fn png_to_jpeg(png: &[u8], quality: u8) -> anyhow::Result<Vec<u8>> {
+    let mut r = png::Decoder::new(std::io::Cursor::new(png)).read_info()?;
+    let mut buf = vec![0; r.output_buffer_size().ok_or_else(|| anyhow::anyhow!("picture too large"))?];
+    let info = r.next_frame(&mut buf)?;
+    let ct = match info.color_type {
+        png::ColorType::Rgb => jpeg_encoder::ColorType::Rgb,
+        png::ColorType::Rgba => jpeg_encoder::ColorType::Rgba,
+        png::ColorType::Grayscale => jpeg_encoder::ColorType::Luma,
+        c => anyhow::bail!("PNG color type {c:?}"),
+    };
+    anyhow::ensure!(info.bit_depth == png::BitDepth::Eight, "PNG bit depth {:?}", info.bit_depth);
+    let mut out = vec![];
+    jpeg_encoder::Encoder::new(&mut out, quality).encode(&buf[..info.buffer_size()], info.width as u16, info.height as u16, ct)?;
+    Ok(out)
 }
 
 /// The tool takes a device
@@ -578,6 +672,11 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             std::thread::sleep(std::time::Duration::from_millis(100));
             json!({"phone": inst.name, "pointer": line})
         }
+        "sim_system" if matches!(a["action"].as_str(), Some("lock" | "unlock")) => {
+            let want = a["action"] == "lock";
+            let did = ax::set_locked(&inst, want)?;
+            json!({"phone": inst.name, "locked": want, "done": did, "text": format!("{}: {} ({})", inst.name, if want { "locked" } else { "unlocked" }, did.join(", "))})
+        }
         "sim_system" => {
             let line = match a["action"].as_str().unwrap_or("") {
                 "app_switcher" => "appswitcher",
@@ -587,7 +686,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
                 "wrist_flick" => "gesture wristflick",
                 "trackpad_on" => "trackpad on",
                 "trackpad_off" => "trackpad off",
-                o => anyhow::bail!("action {o:?}: app_switcher, standby_show, standby_hide, double_tap, wrist_flick, trackpad_on or trackpad_off"),
+                o => anyhow::bail!("action {o:?}: lock, unlock, app_switcher, standby_show, standby_hide, double_tap, wrist_flick, trackpad_on or trackpad_off"),
             };
             x86sim_core::hid::Hid::new(&inst.sock).send(line);
             std::thread::sleep(std::time::Duration::from_millis(300));
@@ -654,7 +753,12 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         }
         "pinch" => {
             let r1 = a["radius"].as_f64().unwrap_or(60.0);
-            let r2 = a["to_radius"].as_f64().unwrap_or(r1 * 2.5);
+            let r2 = match (a["to_radius"].as_f64(), a["scale"].as_f64()) {
+                (Some(r), _) => r,
+                (None, Some(k)) if k > 0.0 => r1 * k,
+                (None, Some(k)) => anyhow::bail!("scale {k}: more than 0 (2 zooms in, 0.5 out)"),
+                (None, None) => r1 * 2.5,
+            };
             let at = a["x"].as_f64().zip(a["y"].as_f64());
             let o = ax::pinch(&inst, a["target"].as_str(), at, (r1, r2), a["rotate"].as_f64().unwrap_or(0.0), a["ms"].as_u64().unwrap_or(500).min(10_000), after)?;
             return Ok(ax_answer(o));
@@ -669,22 +773,38 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         "app_terminate" => return Ok(ax_answer(ax::terminate(&inst, a["bundle_id"].as_str().unwrap_or(""), after)?)),
         "screenshot" => {
             let div = a["scale"].as_u64().map(|s| s as u32).unwrap_or(inst.scale.round().max(1.0) as u32);
-            // a stable frame: what an action or setting just changed, not the frame before it
-            ax::settle(&inst, std::time::Duration::from_millis(150), std::time::Duration::from_millis(1500));
+            let jpeg = match a["format"].as_str().unwrap_or("png") {
+                "png" => None,
+                "jpeg" | "jpg" => Some(a["quality"].as_u64().unwrap_or(80).clamp(1, 100) as u8),
+                f => anyhow::bail!("format {f:?}: png or jpeg"),
+            };
+            // a stable frame: what an action or setting just changed, not the frame before it. Only after an action
+            // (settle=true: always; false: never): a game's screen never stands still, and waiting for it made every
+            // shot of one take the whole 1.5 s
+            if a["settle"].as_bool().unwrap_or_else(|| recent_input(&inst)) {
+                ax::settle(&inst, std::time::Duration::from_millis(150), std::time::Duration::from_millis(1500));
+            }
             let marks = match &a["marks"] {
                 Value::Bool(true) => Some(x86sim_core::marks::Marks::All),
                 Value::String(s) => x86sim_core::marks::Marks::parse(s),
                 _ => None,
             };
-            // path: the PNG also goes to a file (a test driver keeps it without decoding the answer)
-            let save = |png: &[u8], caption: String| -> anyhow::Result<Answer> {
-                let Some(p) = a["path"].as_str().filter(|p| !p.is_empty()) else { return Ok(Answer::Image(ax::base64(png), caption)) };
+            // path: the picture also goes to a file (a test driver keeps it without decoding the answer)
+            let save_as = |img: &[u8], caption: String, mime: &'static str| -> anyhow::Result<Answer> {
+                let Some(p) = a["path"].as_str().filter(|p| !p.is_empty()) else { return Ok(Answer::Image(ax::base64(img), caption, mime)) };
                 let p = std::path::absolute(p)?;
                 if let Some(d) = p.parent() {
                     std::fs::create_dir_all(d)?;
                 }
-                std::fs::write(&p, png).map_err(|e| anyhow::anyhow!("screenshot: writing {}: {e}", p.display()))?;
-                Ok(Answer::Image(ax::base64(png), format!("{caption}\nsaved to {}", p.display())))
+                std::fs::write(&p, img).map_err(|e| anyhow::anyhow!("screenshot: writing {}: {e}", p.display()))?;
+                Ok(Answer::Image(ax::base64(img), format!("{caption}\nsaved to {}", p.display()), mime))
+            };
+            // marks and an element's picture come as PNG
+            let save = |png: &[u8], caption: String| -> anyhow::Result<Answer> {
+                match jpeg {
+                    Some(q) => save_as(&png_to_jpeg(png, q)?, caption, "image/jpeg"),
+                    None => save_as(png, caption, "image/png"),
+                }
             };
             if let Some(t) = a["target"].as_str().filter(|t| !t.is_empty()) {
                 let (png, w, h, e) = x86sim_core::marks::element_shot(&inst, t, div)?;
@@ -694,8 +814,22 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
                 let (png, w, h, n, snap) = x86sim_core::marks::marked(&inst, m, div, a["ocr"].as_bool().unwrap_or(false))?;
                 return save(&png, format!("{} screen, {w}x{h} px, {n} marks\n{}", inst.name, snap.text()));
             }
-            let (png, w, h) = ax::screenshot(&inst, div)?;
-            return save(&png, format!("{} screen, {w}x{h} px", inst.name));
+            let region = match a["region"].as_array() {
+                Some(r) => {
+                    let r: Vec<f64> = r.iter().filter_map(Value::as_f64).collect();
+                    anyhow::ensure!(r.len() == 4 && r[2] > 0.0 && r[3] > 0.0, "region: [x, y, width, height] in points");
+                    Some([r[0], r[1], r[2], r[3]])
+                }
+                None => None,
+            };
+            // the whole screen or a region: encoded once, as asked
+            let (rgb, w, h) = ax::screenshot_rgb(&inst, div, region)?;
+            let what = region.map(|r| format!("region {r:?}")).unwrap_or_else(|| "screen".into());
+            let caption = format!("{} {what}, {w}x{h} px", inst.name);
+            return match jpeg {
+                Some(q) => save_as(&ax::jpeg_rgb(&rgb, w, h, q)?, caption, "image/jpeg"),
+                None => save_as(&ax::png_rgb(&rgb, w, h)?, caption, "image/png"),
+            };
         }
         "aot_status" => {
             // the phone's iOS version decides the image and its cache dir
@@ -715,16 +849,18 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
 }
 
 /// What every MCP client gets in initialize: how to use these tools well (shown to the model by most clients)
-const INSTRUCTIONS: &str = "x86Sim runs iPhone, iPad, Apple TV, Apple Watch and Vision Pro simulators on Linux. Each tool that acts on a device takes `phone` (its name; default: the only running device). Start with phones_list. To get a device of your own when several agents share this machine, phone_take one from the pool (it is reset and given back when you phone_release it or your session ends) and pass its name as `phone`; a device you sim_start is yours the same way. The machine runs only so many devices at once: take one when you need it, not at the start of a task; when none is free, wait_s waits in a fair queue (sim_limits shows who holds and who waits) instead of failing; and when you will not need yours for a while (a build, a long read, waiting on another agent), phone_park it: it stays yours and as it is unless someone waits for room, and your next call takes it back. Read the screen with snapshot (every element with a ref: tap / type / scroll by ref, cheaper than screenshots); use screenshot to see pixels. batch runs a known flow in one call; wait_for / expect wait for a state instead of sleeping. app_install takes a simulator or device build (also an http(s) URL); app_logs gives the crash report and log of an app. Long calls report progress and can be cancelled. Tools marked read-only change nothing.";
+const INSTRUCTIONS: &str = "x86Sim runs iPhone, iPad, Apple TV, Apple Watch and Vision Pro simulators on Linux. Each tool that acts on a device takes `phone` (its name; default: the only running device). Start with phones_list. To get a device of your own when several agents share this machine, phone_take one from the pool (it is reset and given back when you phone_release it or your session ends) and pass its name as `phone`; a device you sim_start is yours the same way. The machine runs only so many devices at once: take one when you need it, not at the start of a task; when none is free, wait_s waits in a fair queue (sim_limits shows who holds and who waits) instead of failing; and when you will not need yours for a while (a build, a long read, waiting on another agent), phone_park it: it stays yours and as it is unless someone waits for room, and your next call takes it back. Read the screen with snapshot (every element with a ref: tap / type / scroll by ref, cheaper than screenshots); use screenshot to see pixels. batch runs a known flow in one call; wait_for / expect wait for a state instead of sleeping (wait lets time pass, e.g. while a game plays). app_install takes a simulator or device build (also an http(s) URL); app_logs gives the crash report and log of an app. Long calls report progress and can be cancelled. Tools marked read-only change nothing.";
 
 /// MCP tool annotations: which tools only read, which destroy something, which ask the same twice to the same end
-fn annotate(tools: &mut Value) {
-    const READ_ONLY: &[&str] = &[
-        "phones_list", "sim_status", "features_list", "feature_get", "sim_devices", "aot_status", "snapshot", "screenshot", "wait_for", "expect",
+#[rustfmt::skip]
+const READ_ONLY: &[&str] = &[
+        "phones_list", "sim_status", "features_list", "feature_get", "sim_devices", "aot_status", "snapshot", "screenshot", "wait_for", "expect", "wait",
         "app_list", "app_state", "app_logs", "ax_inspect", "ax_audit", "sim_processes", "pool_status", "net_log", "net_request", "web_targets",
         "web_console", "web_dom", "web_network", "share_status", "sim_appinfo", "sim_getenv", "sim_pairs", "host_check", "dev_status", "dev_projects",
         "sim_screenshot", "sim_diagnose",
     ];
+
+fn annotate(tools: &mut Value) {
     const DESTRUCTIVE: &[&str] = &[
         "sim_delete", "sim_erase", "runtime_delete", "app_uninstall", "sim_keychain_reset", "sim_stop", "sim_restart", "app_terminate", "sim_unpair",
         "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel", "sim_saved",
@@ -774,7 +910,7 @@ fn call_result(name: &str, args: &Value) -> Value {
         }
         Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
         Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": versioned(v)}),
-        Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
+        Ok(Answer::Image(b64, caption, mime)) => json!({"content": [{"type": "image", "data": b64, "mimeType": mime}, {"type": "text", "text": caption}]}),
         Ok(Answer::Parts(p)) => json!({"content": p}),
         Err(e) => {
             // an error on a phone whose SpringBoard is stuck: say so, and how to restart it

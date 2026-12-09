@@ -1,5 +1,5 @@
 //! x86sim mcp: the agent tools' actions of round 2 (x86sim_core::axact): fill, drag, set_value, expect; wait_for with expect's conditions;
-//! batch (steps of the other tools, run through mcp.rs's dispatch). Kept apart from mcp.rs's own tools so
+//! wait (time passing, nothing else); batch (steps of the other tools, run through mcp.rs's dispatch). Kept apart from mcp.rs's own tools so
 //! the two merge easily; mcp.rs adds `tools()` to its list and asks `call()` first.
 use serde_json::{json, Value};
 use x86sim_core::{ax, axact, instance};
@@ -28,9 +28,11 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone, "from": {"type": "string"}, "to": {"type": "string"}, "hold_ms": {"type": "integer"}, "ms": {"type": "integer"}, "after": after}, "required": ["from", "to"]}}),
         json!({"name": "set_value", "description": "Set a control to a value, whatever control it is, the way the app hears a touch (its value-changed actions, a picker's delegate): slider (a number in its range or \"50%\"), switch (on / off, true / false), stepper (a number; stepped one step at a time), segmented control (a segment's title), wheel picker (a row's title; several wheels: a list or \"10, 30\", \"\" keeps a wheel), date picker (2026-05-01, 2026-05-01T14:30, or a time 14:30), anything else adjustable (incremented / decremented until its value reads so). An error says what the control is and which values it takes. target: @ref, id:..., label text. info=true only describes the control (range, segments, rows).",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "value": {"type": ["string", "number", "boolean", "array"]}, "info": {"type": "boolean"}, "after": after}, "required": ["target"]}}),
-        json!({"name": "batch", "description": "Run several tools in one call, in order, without the screen in between: steps=[{\"tool\": \"tap\", \"target\": \"Log In\"}, {\"tool\": \"wait_for\", \"target\": \"Welcome\"}, ...]. Any tool but batch: actions (tap, type, fill, set_value, drag, swipe, scroll, key, press, open_url, app_launch, ...), wait_for, expect, snapshot (its text is kept), screenshot (its image is kept). Each step gets this call's phone unless it names one; actions answer nothing in between (after=none unless the step says otherwise). stop_on_error (default true): stop at the first step that fails (expect's FAIL too), and the batch fails, listing what ran. Answers one line per step and the screen after the last (after: full / diff / none).",
+        json!({"name": "batch", "description": "Run several tools in one call, in order, without the screen in between: steps=[{\"tool\": \"tap\", \"target\": \"Log In\"}, {\"tool\": \"wait_for\", \"target\": \"Welcome\"}, ...]. Any tool but batch: actions (tap, type, fill, set_value, drag, swipe, scroll, key, press, open_url, app_launch, ...), wait_for, expect, snapshot (its text is kept), screenshot (its image is kept). Every step's tool and arguments (names, types, enum values, required ones) are checked before the first step runs: a bad one fails the call with nothing run. Each step gets this call's phone unless it names one; actions answer nothing in between (after=none unless the step says otherwise). stop_on_error (default true): stop at the first step that fails (expect's FAIL too), and the batch fails, listing what ran. Answers one line per step and the screen after the last (after: full / diff / none).",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "steps": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"]}},
                    "stop_on_error": {"type": "boolean"}, "after": after}, "required": ["steps"]}}),
+        json!({"name": "wait", "description": "Let time pass: wait `seconds` (0 to 600) and do nothing else, e.g. to let a game play on between inputs, or between batch steps. Cancellable like other long calls. To wait for something to show, use wait_for / expect instead.",
+               "inputSchema": {"type": "object", "properties": {"seconds": {"type": "number", "minimum": 0, "maximum": 600}}, "required": ["seconds"]}}),
         json!({"name": "expect", "description": "Check the screen: an element matching target (@ref, id:..., label text as tap matches it: exact, prefix, then a part of the label or value) is there (exists, default true; false: none is) and meets every condition given: label (equals), value (equals), contains (in label or value), enabled, selected, focused, count (exactly that many match). A condition about a field (value, focused) also finds the field beside a matching label. Answers PASS with the element; FAIL (an error) with what was found instead: the matching elements and which condition each misses, or the elements nearest by text. timeout (seconds, default 0) waits on new frames for it to become true.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "target": {"type": "string"}, "exists": {"type": "boolean"}, "label": {"type": "string"}, "value": {"type": "string"}, "contains": {"type": "string"},
                    "enabled": {"type": "boolean"}, "selected": {"type": "boolean"}, "focused": {"type": "boolean"}, "count": {"type": "integer"}, "timeout": {"type": "number"}}, "required": ["target"]}}),
@@ -45,6 +47,9 @@ fn is_ours(name: &str, a: &Value) -> bool {
 
 /// Some(text) for the tools of this module, None for others.
 pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> Option<anyhow::Result<String>> {
+    if name == "wait" {
+        return Some(wait(&a["seconds"]));
+    }
     if !is_ours(name, a) {
         return None;
     }
@@ -105,6 +110,13 @@ fn step_line(text: &str) -> String {
         }
     }
     t.lines().next().unwrap_or("ok").to_string()
+}
+
+/// `wait`: `seconds` pass (cancellable: a cancelled call stops at once)
+fn wait(secs: &Value) -> anyhow::Result<String> {
+    let s = secs.as_f64().filter(|s| s.is_finite() && (0.0..=600.0).contains(s)).ok_or_else(|| anyhow::anyhow!("seconds: a number from 0 to 600"))?;
+    x86sim_core::cancel::sleep(std::time::Duration::from_secs_f64(s))?;
+    Ok(format!("waited {s} s"))
 }
 
 /// `batch`: each step through `run` (mcp.rs's dispatch: the step's tool and arguments; answers MCP content parts),

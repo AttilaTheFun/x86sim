@@ -68,12 +68,23 @@ pub struct GpuInfo {
     pub needs_restart: bool,
     /// the host's Vulkan devices
     pub gpus: Vec<Gpu>,
+    /// why `cpu` is not among them (no CPU Vulkan device, lavapipe) and how to get it; absent when it is there
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_missing: Option<String>,
+}
+
+/// Why `cpu` is not offered, and how to get it
+pub const NO_CPU_DEVICE: &str = "no CPU Vulkan device (lavapipe), so cpu is not offered: install your distribution's (Arch: vulkan-swrast; Debian / Ubuntu / Fedora: mesa-vulkan-drivers; mtlvk uses it when it is there), or in a checkout build x86Sim's own with build/lavapipe.sh (it links LLVM statically: it needs an llvm-config whose LLVM has static libraries, which Arch's llvm package does not have; there run it in the release container, build/release/docker-build.sh); release AppImages carry it";
+
+fn cpu_missing(gpus: &[Gpu]) -> Option<String> {
+    (!gpus.iter().any(|g| g.usable && g.kind == "cpu")).then(|| NO_CPU_DEVICE.to_string())
 }
 
 /// The GPUs and `phone`'s GPU (`changed`: the caller has just set it)
 pub fn info(phone: Option<&crate::instance::Instance>, changed: bool) -> Result<GpuInfo> {
     let gpus = list()?;
-    let Some(i) = phone else { return Ok(GpuInfo { gpus, ..Default::default() }) };
+    let cpu_missing = cpu_missing(&gpus);
+    let Some(i) = phone else { return Ok(GpuInfo { gpus, cpu_missing, ..Default::default() }) };
     let setting = crate::instance::load_settings(&i.dir).gpu;
     let sum = crate::instance::summaries_unprobed(0).into_iter().find(|s| s.id == i.id);
     let running = sum.as_ref().is_some_and(|s| s.state != "off");
@@ -86,6 +97,7 @@ pub fn info(phone: Option<&crate::instance::Instance>, changed: bool) -> Result<
         changed,
         needs_restart: changed && running,
         gpus,
+        cpu_missing,
         ..Default::default()
     })
 }
@@ -199,7 +211,7 @@ pub fn parse(input: &str, l: &[Gpu]) -> Result<String> {
         "auto" | "default" => return Ok("auto".into()),
         "cpu" | "none" | "no-gpu" | "nogpu" | "lavapipe" | "llvmpipe" | "software" => {
             if !l.iter().any(|g| g.usable && g.kind == "cpu") {
-                bail!("no CPU Vulkan device: x86Sim's own lavapipe is missing (a checkout: build/lavapipe.sh, or install your distribution's: Arch vulkan-swrast, Debian/Ubuntu/Fedora mesa-vulkan-drivers)");
+                bail!("{NO_CPU_DEVICE}");
             }
             return Ok("cpu".into());
         }

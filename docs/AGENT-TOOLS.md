@@ -41,15 +41,25 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
 - **Typing** inserts text into the focused field as the software keyboard does, so any characters work (`clear`
   empties the field first, `submit` presses return). `keys=true` presses hardware keys instead.
 - **`wait_for`** returns when a target appears (or, with `gone`, disappears). It checks again on every new
-  frame rather than polling on a timer.
+  frame rather than polling on a timer. **`wait`** only lets `seconds` pass (a game playing on between inputs, a pause
+  between batch steps); it can be cancelled like other long calls.
 - **`screenshot`** returns the screen as an image, one pixel per point by default, so its coordinates match the
-  snapshot's. `marks=true` outlines every element with its ref, `target` crops to one element (below).
+  snapshot's. `marks=true` outlines every element with its ref, `target` crops to one element (below),
+  `region=[x, y, width, height]` (points) to a part of the screen. `format=jpeg` (`quality`, default 80) is about an
+  eighth of the PNG's size for a photo, a wallpaper or a 3D game. It is the newest frame: only right after an action
+  (this session's, or any input on the device within 1.5 s) does it first wait up to 1.5 s for the screen to stand
+  still (`settle=true` always waits, `settle=false` never). On an iPhone 17 Pro a shot of a game that never stands
+  still takes 15-30 ms (it took 1.5 s, the whole settle wait, before); a full-resolution 2622x1206 one about 55 ms
+  as JPEG, 300 ms as PNG.
 - **Forms and controls**: `fill` types a whole form in one call (each field scrolled into view, tapped, focused,
   emptied and typed; optionally a submit). `set_value` sets a slider, switch, stepper, segmented control, picker
   wheel or date picker as a touch would. `drag` presses, holds to lift, moves and drops.
 - **Checks**: `expect` checks a target's label, value, state or count and answers PASS or FAIL with what is there
   instead; `wait_for` takes the same conditions. Numbers in a target match exactly.
-- **`batch`** runs several of these tools in one call and answers one line per step and the final screen.
+- **`batch`** runs several of these tools in one call and answers one line per step and the final screen. Every
+  step's tool and arguments (names, types, enum values, required ones) are checked before the first step runs, so a
+  bad step fails the call with nothing run and says which step; a step that fails while running stops the batch, and
+  the answer lists which steps ran.
 - **Other UI kits**: Flutter apps show their semantics tree, SpriteKit and SceneKit scenes their named nodes, Unity
   games their objects (read through IL2CPP, also in stripped builds); the screen-reader switch is turned on for
   Unity, Unreal and Godot apps.
@@ -237,14 +247,14 @@ their recent calls.
 |---|---|
 | Devices | `phones_list` (`sim_status` is the same), `sim_devices`, `sim_add_device`, `sim_delete`, `sim_start`, `sim_stop`, `sim_restart`, `sim_limits` (host limits and a device's caps, docs/LIMITS.md), `runtime_delete`, `aot_status` |
 | Feature sets | `features_list`, `feature_get`, `feature_set`, `features_preset` |
-| Apps | `app_install` (simulator or device builds), `app_uninstall`, `app_launch` (with `args` and `env`), `app_terminate`, `app_list`, `app_state`, `app_logs` |
+| Apps | `app_install` (simulator or device builds), `app_uninstall`, `app_launch` (with `args` and `env`), `app_terminate`, `app_list`, `app_state`, `app_logs` (crash report, abort reason, the translator log's tail of the newest run with `translator` lines and a `filter`, os_log) |
 | Tests | `xctest_run` (XCTest / XCUITest: an `.xctestrun` or bundles; per-test results, see [Tests](TESTING.md#tests-xctest-xcuitest)) |
 | Debugging | `debug_start`, `debug_command`, `debug_stop` (an lldb session on an app, see [Debugging (LLDB)](DEBUGGING.md#debugging-lldb)) |
 | Profiling | `profile_start`, `profile_stop` (CPU profile of an app, see [Profiling (CPU)](DEBUGGING.md#profiling-cpu)) |
 | Network | `net_capture`, `net_log`, `net_request`, `net_mock` (an app's requests with headers, bodies and timings, and mock answers; no proxy: [protocols/NET.md](protocols/NET.md)) |
-| Screen as text and actions | `snapshot`, `tap`, `long_press`, `type`, `fill`, `set_value`, `drag`, `key`, `scroll`, `scroll_to`, `swipe`, `pinch`, `wait_for`, `expect`, `batch`, `press`, `open_url`, `screenshot` |
+| Screen as text and actions | `snapshot`, `tap`, `long_press`, `type`, `fill`, `set_value`, `drag`, `key`, `scroll`, `scroll_to`, `swipe`, `pinch`, `wait_for`, `expect`, `wait`, `batch`, `press`, `open_url`, `screenshot` |
 | Accessibility Inspector | `ax_inspect`, `ax_audit`, `ax_action` |
-| Hardware | `sim_button`, `sim_crown`, `sim_fold`, `sim_shake`, `sim_orientation`, `sim_biometric`, `sim_gamepad`, `sim_pointer`, `sim_system`, `sim_keyboard`, `sim_memory_warning` |
+| Hardware | `sim_button`, `sim_crown`, `sim_fold`, `sim_shake`, `sim_orientation`, `sim_biometric`, `sim_gamepad`, `sim_pointer`, `sim_system` (`lock` / `unlock`: checked against SpringBoard's own word; `phones_list`, `app_state` and `snapshot` say `locked`), `sim_keyboard`, `sim_memory_warning` |
 | Device services (as simctl) | `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `sim_appinfo`, `sim_getenv`, `sim_install_app_data` (an .xcappdata into the app's container), `sim_logverbose`, `sim_upgrade` (a newer OS version), `sim_diagnose` (an archive for a bug report) |
 | Watch pairing (as simctl) | `sim_pair` (phone, watch: the pair's UUID; no watch: a new one made for the phone; booted devices restart to pair unless `apply=false`; `together`), `sim_unpair`, `sim_pair_activate` (pair: its UUID or a device of it), `sim_pair_set` (together: start / stop both, default on), `sim_pairs` (simctl list pairs, plus together and restart_pending) |
 | Settings (as simctl) | `sim_ui`, `sim_status_bar`, `sim_pasteboard`, `sim_keychain_reset`, `sim_locale`, `sim_timezone`, `sim_fidelity`, `sim_gpu`, `sim_translator`, `sim_erase`, `sim_clone` |
