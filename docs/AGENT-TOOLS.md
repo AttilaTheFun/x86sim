@@ -41,7 +41,8 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
 - **Typing** inserts text into the focused field as the software keyboard does, so any characters work (`clear`
   empties the field first, `submit` presses return). `keys=true` presses hardware keys instead.
 - **`wait_for`** returns when a target appears (or, with `gone`, disappears). It checks again on every new
-  frame rather than polling on a timer.
+  frame rather than polling on a timer. **`wait`** only lets `seconds` pass (a game playing on between inputs, a pause
+  between batch steps); it can be cancelled like other long calls.
 - **`screenshot`** returns the screen as an image, one pixel per point by default, so its coordinates match the
   snapshot's. `marks=true` outlines every element with its ref, `target` crops to one element (below).
 - **Forms and controls**: `fill` types a whole form in one call (each field scrolled into view, tapped, focused,
@@ -242,7 +243,7 @@ their recent calls.
 | Debugging | `debug_start`, `debug_command`, `debug_stop` (an lldb session on an app, see [Debugging (LLDB)](DEBUGGING.md#debugging-lldb)) |
 | Profiling | `profile_start`, `profile_stop` (CPU profile of an app, see [Profiling (CPU)](DEBUGGING.md#profiling-cpu)) |
 | Network | `net_capture`, `net_log`, `net_request`, `net_mock` (an app's requests with headers, bodies and timings, and mock answers; no proxy: [protocols/NET.md](protocols/NET.md)) |
-| Screen as text and actions | `snapshot`, `tap`, `long_press`, `type`, `fill`, `set_value`, `drag`, `key`, `scroll`, `scroll_to`, `swipe`, `pinch`, `wait_for`, `expect`, `batch`, `press`, `open_url`, `screenshot` |
+| Screen as text and actions | `snapshot`, `tap`, `long_press`, `type`, `fill`, `set_value`, `drag`, `key`, `scroll`, `scroll_to`, `swipe`, `pinch`, `wait_for`, `expect`, `wait`, `batch`, `press`, `open_url`, `screenshot` |
 | Accessibility Inspector | `ax_inspect`, `ax_audit`, `ax_action` |
 | Hardware | `sim_button`, `sim_crown`, `sim_fold`, `sim_shake`, `sim_orientation`, `sim_biometric`, `sim_gamepad`, `sim_pointer`, `sim_system`, `sim_keyboard`, `sim_memory_warning` |
 | Device services (as simctl) | `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `sim_appinfo`, `sim_getenv`, `sim_install_app_data` (an .xcappdata into the app's container), `sim_logverbose`, `sim_upgrade` (a newer OS version), `sim_diagnose` (an archive for a bug report) |

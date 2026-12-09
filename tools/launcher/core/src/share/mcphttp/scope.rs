@@ -22,7 +22,7 @@ pub enum Scope {
 const DEVICE_TOOLS: &[&str] = &[
     "phones_list", "sim_status", "sim_devices", "features_list", "feature_get", "aot_status", "pool_status", "phone_take", "phone_release",
     "sim_start", "sim_stop", "sim_restart", "snapshot", "screenshot", "tap", "long_press", "type", "fill", "set_value", "drag", "key", "scroll",
-    "scroll_to", "swipe", "pinch", "wait_for", "expect", "batch", "press", "open_url", "app_install", "app_uninstall", "app_launch", "app_terminate",
+    "scroll_to", "swipe", "pinch", "wait_for", "expect", "wait", "batch", "press", "open_url", "app_install", "app_uninstall", "app_launch", "app_terminate",
     "app_list", "app_state", "app_logs", "ax_inspect", "ax_audit", "ax_action", "sim_button", "sim_crown", "sim_fold", "sim_shake",
     "sim_orientation", "sim_biometric", "sim_gamepad", "sim_pointer", "sim_system", "sim_keyboard", "sim_memory_warning", "sim_location",
     "sim_privacy", "sim_push", "sim_addmedia", "sim_appinfo", "sim_getenv", "sim_ui", "sim_status_bar", "sim_pasteboard", "sim_locale",
