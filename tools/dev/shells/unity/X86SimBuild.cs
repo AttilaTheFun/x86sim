@@ -2,9 +2,12 @@
 //   Unity -batchmode -quit -projectPath DIR -executeMethod X86SimBuild.IOS -buildOutput OUT [-device]
 // The scenes are the build settings' enabled ones, else every scene under Assets. IL2CPP (the only iOS backend),
 // for the arm64 simulator, or for devices with -device. x86Sim puts this file into Assets/Editor for the run only.
+// A project's own editor class X86SimPreBuild with a static Run() runs first (a step its developers do by hand before
+// a build, e.g. the Addressables content, which can't be built from inside the player build).
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -32,6 +35,12 @@ public static class X86SimBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
         PlayerSettings.iOS.sdkVersion = device ? iOSSdkVersion.DeviceSDK : iOSSdkVersion.SimulatorSDK;
         PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
+        var pre = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("X86SimPreBuild")).FirstOrDefault(t => t != null);
+        if (pre != null)
+        {
+            Debug.Log("x86sim: X86SimPreBuild.Run");
+            pre.GetMethod("Run", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
+        }
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes,

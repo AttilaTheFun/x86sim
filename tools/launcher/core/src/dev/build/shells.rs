@@ -240,7 +240,9 @@ pub fn unity_export(proj: &Path, out: &Path, device: bool, say: Say) -> Result<(
     let log = PathBuf::from(format!("{}.unity.log", out.display()));
     say(&format!("== Unity {ver}: export {} for iOS {} (IL2CPP) -> {}", proj.display(), if device { "devices" } else { "Simulator" }, out.display()));
     let mut c = Command::new(&editor);
-    c.args(["-batchmode", "-quit", "-nographics", "-projectPath"]).arg(&proj).args(["-executeMethod", "X86SimBuild.IOS", "-buildOutput"]).arg(&out).arg("-logFile").arg(&log).env("HOME", &uhome);
+    // -buildTarget iOS: the editor starts on iOS, so its own scripts (packages' build checks) compile with the
+    // project's iOS defines, as when the target is switched in the editor; else they see the Linux player's
+    c.args(["-batchmode", "-quit", "-nographics", "-buildTarget", "iOS", "-projectPath"]).arg(&proj).args(["-executeMethod", "X86SimBuild.IOS", "-buildOutput"]).arg(&out).arg("-logFile").arg(&log).env("HOME", &uhome);
     if device {
         c.arg("-device");
     }
