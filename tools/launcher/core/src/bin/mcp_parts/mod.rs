@@ -57,6 +57,25 @@ mod mcp_capture;
 #[path = "hold.rs"]
 mod mcp_hold;
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_steps_checked_before_any_runs() {
+        let b = |steps: Value| unknown_args("batch", &json!({"steps": steps}));
+        assert_eq!(b(json!([{"tool": "wait", "seconds": 1}, {"tool": "swipe", "direction": "up"}])), None);
+        let e = b(json!([{"tool": "wait", "seconds": 1}, {"tool": "swipe", "direction": "sideways"}])).unwrap();
+        assert!(e.starts_with("swipe (batch step 2): direction: \"sideways\" is not one of") && e.ends_with("nothing ran (every step is checked before the first one runs)"), "{e}");
+        let e = b(json!([{"tool": "tap", "x": "ten", "y": 3}])).unwrap();
+        assert!(e.starts_with("tap (batch step 1): x: \"ten\" is not a number;"), "{e}");
+        assert!(b(json!([{"tool": "wait", "seconds": 1}, {"tool": "nope"}])).unwrap().starts_with("nope (batch step 2): no such tool;"));
+        assert!(b(json!([{"tool": "pinch", "scale": 2}])).unwrap().contains("no argument \"scale\""));
+        // a type given as a list ("boolean" or "string") takes either
+        assert_eq!(b(json!([{"tool": "screenshot", "marks": "actionable"}, {"tool": "screenshot", "marks": true}])), None);
+    }
+}
+
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
     let priority = json!({"type": "string", "enum": x86sim_core::queue::PRIORITIES, "description": "your place among those you work with (the same X86SIM_GROUP; default: this session alone) while you wait: background (nice to have: takes free room only, nothing is stopped for it), normal (default), high. It never moves you ahead of another group"});
@@ -204,10 +223,46 @@ fn unknown_args(name: &str, args: &Value) -> Option<String> {
         return Some(e);
     }
     if name == "batch" {
+        // every step is checked before the first runs: a bad step says so, and that nothing ran
+        let none_ran = "; nothing ran (every step is checked before the first one runs)";
         for (i, st) in args["steps"].as_array().into_iter().flatten().enumerate() {
-            if let Some(e) = st["tool"].as_str().and_then(|tn| check(tn, st, &format!(" (batch step {})", i + 1))) {
-                return Some(e);
+            let at = format!(" (batch step {})", i + 1);
+            let Some(tn) = st["tool"].as_str().filter(|t| *t != "batch") else { return Some(format!("batch step {}: a \"tool\" other than batch{none_ran}", i + 1)) };
+            let Some(t) = tools.as_array().and_then(|v| v.iter().find(|t| t["name"] == tn)) else {
+                return Some(format!("{tn}{at}: no such tool{none_ran}"));
+            };
+            if let Some(e) = check(tn, st, &at).or_else(|| bad_values(&t["inputSchema"]["properties"], st).map(|e| format!("{tn}{at}: {e}"))) {
+                return Some(format!("{e}{none_ran}"));
             }
+        }
+    }
+    None
+}
+
+/// An argument whose value its schema does not take: a type (string, number, integer, boolean, array, object) or an
+/// enum it is not in. Checked for a batch's steps before any runs (a single call's tool says so itself).
+fn bad_values(props: &Value, args: &Value) -> Option<String> {
+    let fits = |ty: &str, v: &Value| match ty {
+        "string" => v.is_string(),
+        "number" => v.is_number(),
+        "integer" => v.is_i64() || v.is_u64() || v.as_f64().is_some_and(|f| f.fract() == 0.0),
+        "boolean" => v.is_boolean(),
+        "array" => v.is_array(),
+        "object" => v.is_object(),
+        _ => true,
+    };
+    for (k, v) in args.as_object()?.iter().filter(|(k, v)| k.as_str() != "tool" && !v.is_null()) {
+        let Some(p) = props.get(k) else { continue };
+        let types: Vec<&str> = match &p["type"] {
+            Value::String(t) => vec![t.as_str()],
+            Value::Array(a) => a.iter().filter_map(|t| t.as_str()).collect(),
+            _ => vec![],
+        };
+        if !types.is_empty() && !types.iter().any(|t| fits(t, v)) {
+            return Some(format!("{k}: {v} is not a {}", types.join(" or ")));
+        }
+        if let Some(e) = p["enum"].as_array().filter(|e| !e.contains(v)) {
+            return Some(format!("{k}: {v} is not one of {}", e.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ")));
         }
     }
     None

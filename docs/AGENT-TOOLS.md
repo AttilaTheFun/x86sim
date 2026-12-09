@@ -50,7 +50,10 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
   wheel or date picker as a touch would. `drag` presses, holds to lift, moves and drops.
 - **Checks**: `expect` checks a target's label, value, state or count and answers PASS or FAIL with what is there
   instead; `wait_for` takes the same conditions. Numbers in a target match exactly.
-- **`batch`** runs several of these tools in one call and answers one line per step and the final screen.
+- **`batch`** runs several of these tools in one call and answers one line per step and the final screen. Every
+  step's tool and arguments (names, types, enum values, required ones) are checked before the first step runs, so a
+  bad step fails the call with nothing run and says which step; a step that fails while running stops the batch, and
+  the answer lists which steps ran.
 - **Other UI kits**: Flutter apps show their semantics tree, SpriteKit and SceneKit scenes their named nodes, Unity
   games their objects (read through IL2CPP, also in stripped builds); the screen-reader switch is turned on for
   Unity, Unreal and Godot apps.
