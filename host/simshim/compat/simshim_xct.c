@@ -4,6 +4,7 @@
 // each test it performs is one line of <dir>/tests.jsonl (when it really ran), the tests it will run are listed in
 // <dir>/planned.txt (relaunching after a crash), XCTest's debug log goes to <dir>/session.log; X86SIM_XCTEST_ENUMERATE
 // lists the bundle's test classes. Also: the output of the app a UI test launches, and the iPhone Duo's button sender.
+#include "simshim_real.h"
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <mach-o/dyld.h>
@@ -349,7 +350,8 @@ static void xct_exit(int code)
 			close(fd);
 		}
 	}
-	exit(code);   // (the real one: an image's own calls are not interposed)
+	SHIM_REAL(exit)(code);   // the real one (simshim_real.h)
+	__builtin_unreachable();
 }
 XCT_INTERPOSE(xct_exit, exit)
 
