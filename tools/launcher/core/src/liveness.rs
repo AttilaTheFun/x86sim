@@ -40,6 +40,8 @@ struct State {
     last_probe: f64,
     /// what the last failed probe saw
     why: String,
+    /// the shell's word in its last answer: the device is locked (SpringBoard's Lock Screen is up)
+    locked: Option<bool>,
 }
 
 /// The shell's liveness, as phones_list / pool status show it
@@ -51,6 +53,8 @@ pub struct Liveness {
     pub hung: bool,
     /// the last failed probe's reason
     pub why: String,
+    /// SpringBoard's last answer said the device is locked (None: not known, or not an iPhone / iPad shell)
+    pub locked: Option<bool>,
 }
 
 fn path(inst: &Instance) -> PathBuf {
@@ -83,8 +87,8 @@ fn shell_socks(inst: &Instance, known: Option<&PathBuf>) -> Vec<PathBuf> {
     v
 }
 
-/// One probe: Ok(socket) when the shell answered, Err(why) when not, None when there is no shell socket to ask
-fn probe(inst: &Instance, known: Option<&PathBuf>) -> Option<Result<PathBuf, String>> {
+/// One probe: Ok((socket, locked)) when the shell answered, Err(why) when not, None when there is no shell socket to ask
+fn probe(inst: &Instance, known: Option<&PathBuf>) -> Option<Result<(PathBuf, Option<bool>), String>> {
     let socks = shell_socks(inst, known);
     if socks.is_empty() {
         return None;
@@ -92,7 +96,7 @@ fn probe(inst: &Instance, known: Option<&PathBuf>) -> Option<Result<PathBuf, Str
     let mut why = String::new();
     for s in socks {
         match ax::ask(&s, &json!({"op": "info"}), PROBE_TIMEOUT) {
-            Ok(Some(v)) if v.get("error").is_none() => return Some(Ok(s)),
+            Ok(Some(v)) if v.get("error").is_none() => return Some(Ok((s, v["locked"].as_bool()))),
             Ok(Some(v)) => why = v["error"].as_str().unwrap_or("error").to_string(),
             // the process is gone (its socket was removed)
             Ok(None) => why = "its process is gone".into(),
@@ -103,12 +107,13 @@ fn probe(inst: &Instance, known: Option<&PathBuf>) -> Option<Result<PathBuf, Str
 }
 
 /// Counts one probe's result into the state (at time `t`)
-fn record(st: &mut State, r: Option<Result<PathBuf, String>>, t: f64) {
+fn record(st: &mut State, r: Option<Result<(PathBuf, Option<bool>), String>>, t: f64) {
     st.last_probe = t;
     match r {
-        Some(Ok(s)) => {
+        Some(Ok((s, locked))) => {
             st.seen = true;
             st.sock = Some(s);
+            st.locked = locked;
             st.misses = 0;
             st.why.clear();
         }
@@ -130,7 +135,7 @@ fn record(st: &mut State, r: Option<Result<PathBuf, String>>, t: f64) {
 
 fn verdict(st: &State, t: f64) -> Liveness {
     let hung = st.seen && st.misses >= MISSES && t - st.first_miss >= HUNG_AFTER;
-    Liveness { responsive: if st.seen { Some(st.misses == 0) } else { None }, hung, why: st.why.clone() }
+    Liveness { responsive: if st.seen { Some(st.misses == 0) } else { None }, hung, why: st.why.clone(), locked: if st.misses == 0 { st.locked } else { None } }
 }
 
 /// The liveness of a running phone at its home screen (`boot`: its launchd_sim start). Probes when the last probe is
@@ -217,7 +222,7 @@ pub fn unresponsive_hint(phone: Option<&str>, err: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    fn miss() -> Option<Result<PathBuf, String>> {
+    fn miss() -> Option<Result<(PathBuf, Option<bool>), String>> {
         Some(Err("busy".into()))
     }
 
@@ -235,8 +240,10 @@ mod tests {
     #[test]
     fn hung_after_several_misses_over_time() {
         let mut st = State::default();
-        record(&mut st, Some(Ok(PathBuf::from("/s"))), 0.0);
+        record(&mut st, Some(Ok((PathBuf::from("/s"), Some(true)))), 0.0);
         assert_eq!(verdict(&st, 0.0).responsive, Some(true));
+        // SpringBoard's word on the lock, while it answers
+        assert_eq!(verdict(&st, 0.0).locked, Some(true));
         // three quick misses: not responsive, not hung yet (a busy boot or a long snapshot)
         for t in [3.0, 6.0, 9.0] {
             record(&mut st, miss(), t);
@@ -244,12 +251,13 @@ mod tests {
         let v = verdict(&st, 9.0);
         assert_eq!(v.responsive, Some(false));
         assert!(!v.hung);
+        assert_eq!(v.locked, None);
         record(&mut st, None, 13.0);
         let v = verdict(&st, 13.0);
         assert!(v.hung, "{v:?}");
         assert_eq!(v.why, "no SpringBoard process answers");
         // one answer clears it
-        record(&mut st, Some(Ok(PathBuf::from("/s2"))), 16.0);
+        record(&mut st, Some(Ok((PathBuf::from("/s2"), None))), 16.0);
         let v = verdict(&st, 16.0);
         assert!(!v.hung);
         assert_eq!(v.responsive, Some(true));
@@ -267,7 +275,7 @@ mod tests {
     #[test]
     fn two_slow_answers_do_not_make_a_hang() {
         let mut st = State::default();
-        record(&mut st, Some(Ok(PathBuf::from("/s"))), 0.0);
+        record(&mut st, Some(Ok((PathBuf::from("/s"), Some(true)))), 0.0);
         record(&mut st, miss(), 3.0);
         record(&mut st, miss(), 30.0);
         assert!(!verdict(&st, 30.0).hung);

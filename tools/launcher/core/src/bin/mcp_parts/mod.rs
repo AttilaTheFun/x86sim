@@ -81,7 +81,7 @@ fn tools() -> Value {
     let priority = json!({"type": "string", "enum": x86sim_core::queue::PRIORITIES, "description": "your place among those you work with (the same X86SIM_GROUP; default: this session alone) while you wait: background (nice to have: takes free room only, nothing is stopped for it), normal (default), high. It never moves you ahead of another group"});
     let after = json!({"type": "string", "enum": ["full", "diff", "none"], "description": "what to answer with after the action settled: the whole screen (default), only what changed, or nothing"});
     let mut t = json!([
-        {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping, or unresponsive: its processes run but SpringBoard has not answered for 10 s or more, restart it with sim_restart), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
+        {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping, or unresponsive: its processes run but SpringBoard has not answered for 10 s or more, restart it with sim_restart), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known), locked (the Lock Screen is up: sim_system unlock; from the last few seconds' check) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": "sim_status", "description": "Same as phones_list (kept for older clients).",
          "inputSchema": {"type": "object", "properties": {}}},
@@ -115,8 +115,8 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "button": {"type": "string", "enum": ["up", "down", "left", "right", "a", "b", "x", "y", "l1", "r1", "l2", "r2"]}, "action": {"type": "string", "enum": ["press", "down", "up"]}, "stick": {"type": "string", "enum": ["left", "right"]}, "x": {"type": "number"}, "y": {"type": "number"}}}},
         {"name": "sim_pointer", "description": "An iPad's mouse, as Apple's simulator's pointer capture (the iPad gets a mouse at the first call and draws its pointer; remove takes it away), or a Vision Pro's pointer: move by dx, dy points (the iPad speeds large moves up), at: put it at x, y (0..1 of the screen as shown, exact), click, button down / up, scroll by dx, dy (positive dy: down the page).",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["move", "at", "click", "down", "up", "scroll", "remove"]}, "dx": {"type": "number"}, "dy": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"}}, "required": ["action"]}},
-        {"name": "sim_system", "description": "Apple simulator controls without a button of their own: app_switcher (iPhone / iPad: the home button pressed twice), standby_show / standby_hide (iPhone StandBy; SpringBoard shows it when the device is locked and in landscape: sim_orientation, sim_button lock then home), double_tap / wrist_flick (Apple Watch hand gestures: the Smart Stack opens / closes on the watch face), trackpad_on / trackpad_off (an iPad's trackpad device, as Apple's Simulate Trackpad; its gestures are not simulated).",
-         "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["app_switcher", "standby_show", "standby_hide", "double_tap", "wrist_flick", "trackpad_on", "trackpad_off"]}}, "required": ["action"]}},
+        {"name": "sim_system", "description": "Apple simulator controls without a button of their own: lock / unlock (iPhone, iPad; Device > Lock, and past the Lock Screen: a side button press to lock; to unlock, Home presses, then a swipe up from the bottom edge, until SpringBoard says unlocked; answers once it does, an error if it does not; phones_list, app_state and snapshot say locked), app_switcher (iPhone / iPad: the home button pressed twice), standby_show / standby_hide (iPhone StandBy; SpringBoard shows it when the device is locked and in landscape: sim_orientation, sim_button lock then home), double_tap / wrist_flick (Apple Watch hand gestures: the Smart Stack opens / closes on the watch face), trackpad_on / trackpad_off (an iPad's trackpad device, as Apple's Simulate Trackpad; its gestures are not simulated).",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["lock", "unlock", "app_switcher", "standby_show", "standby_hide", "double_tap", "wrist_flick", "trackpad_on", "trackpad_off"]}}, "required": ["action"]}},
         {"name": "sim_memory_warning", "description": "Simulate Memory Warning: every process gets the memory-pressure event (apps: didReceiveMemoryWarning).", "inputSchema": {"type": "object", "properties": {"phone": phone}}},
         {"name": "sim_stop", "description": "Stop a device (only that device).", "inputSchema": {"type": "object", "properties": {"phone": phone}}},
         {"name": "sim_restart", "description": "Restart a device (stop, then start with its current features and the pre-translated code). Returns at once; poll phones_list.",
@@ -671,6 +671,11 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             std::thread::sleep(std::time::Duration::from_millis(100));
             json!({"phone": inst.name, "pointer": line})
         }
+        "sim_system" if matches!(a["action"].as_str(), Some("lock" | "unlock")) => {
+            let want = a["action"] == "lock";
+            let did = ax::set_locked(&inst, want)?;
+            json!({"phone": inst.name, "locked": want, "done": did, "text": format!("{}: {} ({})", inst.name, if want { "locked" } else { "unlocked" }, did.join(", "))})
+        }
         "sim_system" => {
             let line = match a["action"].as_str().unwrap_or("") {
                 "app_switcher" => "appswitcher",
@@ -680,7 +685,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
                 "wrist_flick" => "gesture wristflick",
                 "trackpad_on" => "trackpad on",
                 "trackpad_off" => "trackpad off",
-                o => anyhow::bail!("action {o:?}: app_switcher, standby_show, standby_hide, double_tap, wrist_flick, trackpad_on or trackpad_off"),
+                o => anyhow::bail!("action {o:?}: lock, unlock, app_switcher, standby_show, standby_hide, double_tap, wrist_flick, trackpad_on or trackpad_off"),
             };
             x86sim_core::hid::Hid::new(&inst.sock).send(line);
             std::thread::sleep(std::time::Duration::from_millis(300));

@@ -358,6 +358,10 @@ pub struct Summary {
     pub path: PathBuf,
     /// its SpringBoard answers (crate::liveness): None while not known (booting, or the shell never answered)
     pub responsive: Option<bool>,
+    /// locked: SpringBoard's Lock Screen is up (sim_system unlock); None: not known (not running, its shell does
+    /// not say, or it does not answer now). From the liveness probe, at most a few seconds old
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
     /// running, but SpringBoard has not answered for a while: the phone needs a restart
     pub hung: bool,
     /// why the last check failed (empty when it answered)
@@ -463,6 +467,7 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
                 uptime_ms: s.uptime_s.map(|u| (u * 1000.0) as u64),
                 path: i.dir.clone(),
                 responsive: l.as_ref().and_then(|l| l.responsive),
+                locked: l.as_ref().and_then(|l| l.locked),
                 hung,
                 hung_reason,
                 unavailable: i.unavailable.clone(),

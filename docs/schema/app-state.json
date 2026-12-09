@@ -128,6 +128,13 @@
       },
       "type": "array"
     },
+    "locked": {
+      "description": "the device is locked: the Lock Screen is up and apps are behind it (None: SpringBoard did not say)",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "phone": {
       "type": "string"
     },

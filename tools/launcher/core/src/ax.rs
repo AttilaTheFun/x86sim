@@ -937,6 +937,19 @@ pub fn interface_rot(o: u64) -> u32 {
     }
 }
 
+/// SpringBoard's `info` (its `locked`: the Lock Screen is up; `suspended`), None when it does not answer
+pub fn springboard_info(inst: &Instance) -> Option<Value> {
+    endpoints(inst)
+        .into_iter()
+        .filter(|e| e.fg && fg_bundle(&e.sock) == SPRINGBOARD)
+        .find_map(|e| ask(&e.sock, &json!({"op": "info"}), Duration::from_millis(1500)).ok().flatten().filter(|v| v.get("error").is_none()))
+}
+
+/// The device is locked (SpringBoard's Lock Screen is up), None when SpringBoard does not say
+pub fn locked(inst: &Instance) -> Option<bool> {
+    springboard_info(inst).and_then(|v| v["locked"].as_bool())
+}
+
 /// The bundle id a process's `.fg` marker names (simax writes it), for messages about a process that did not answer
 pub(crate) fn fg_bundle(sock: &Path) -> String {
     std::fs::read_to_string(sock.with_extension("fg")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "?".into())
@@ -2511,6 +2524,57 @@ pub fn press(inst: &Instance, button: &str, ms: u64, after: After) -> Result<Out
     let before = last(inst);
     Hid::new(&inst.sock).press_for(button, ms);
     Ok(outcome(inst, format!("pressed {button}"), before, after))
+}
+
+/// Waits up to `t` for SpringBoard to say the device is `want` (locked or not)
+fn wait_locked(inst: &Instance, want: bool, t: Duration) -> bool {
+    let end = Instant::now() + t;
+    loop {
+        if locked(inst) == Some(want) {
+            return true;
+        }
+        if Instant::now() >= end || crate::cancel::check().is_err() {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
+/// Locks (`want` true) or unlocks an iPhone / iPad as a person would, checked against SpringBoard's own word: lock
+/// presses the side (lock) button once; unlock wakes the screen and goes past the Lock Screen with the Home button
+/// (as Apple's simulator's Home does; there is no passcode), then with a swipe up from the bottom edge if the Lock
+/// Screen is still up (the first gesture after waking can land while the screen is still lighting up and be lost).
+/// Answers what it did, one step per entry.
+pub fn set_locked(inst: &Instance, want: bool) -> Result<Vec<String>> {
+    anyhow::ensure!(matches!(inst.platform.as_str(), "ios" | ""), "lock / unlock: iPhone and iPad only ({} is {})", inst.name, inst.platform);
+    let now = locked(inst).ok_or_else(|| anyhow!("{}: SpringBoard does not answer (is it at its home screen?)", inst.name))?;
+    let mut did = vec![];
+    if now == want {
+        did.push(format!("already {}", if want { "locked" } else { "unlocked" }));
+        return Ok(did);
+    }
+    if want {
+        Hid::new(&inst.sock).press_for("lock", 100);
+        did.push("pressed lock".into());
+        anyhow::ensure!(wait_locked(inst, true, Duration::from_secs(3)), "pressed lock, but SpringBoard does not say locked after 3 s");
+        settle(inst, Duration::from_millis(200), Duration::from_millis(1500));
+        return Ok(did);
+    }
+    for i in 0..3 {
+        if i < 2 {
+            Hid::new(&inst.sock).press_for("home", 100);
+            did.push("pressed home".into());
+        } else {
+            swipe_dir(inst, "home", After::None)?;
+            did.push("swiped up from the bottom edge".into());
+        }
+        if wait_locked(inst, false, Duration::from_millis(1500)) {
+            // SpringBoard says unlocked as the Lock Screen starts to slide away: the screen once it is gone
+            settle(inst, Duration::from_millis(200), Duration::from_millis(1000));
+            return Ok(did);
+        }
+    }
+    bail!("{}: still locked after {}", inst.name, did.join(", "))
 }
 
 /// Opens a URL as `simctl openurl` (host/openurl's queue file in the device)

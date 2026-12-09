@@ -64,6 +64,9 @@ pub struct AppStates {
     pub phone: String,
     /// the app asked for, or every running app
     pub apps: Vec<AppState>,
+    /// the device is locked: the Lock Screen is up and apps are behind it (None: SpringBoard did not say)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
 }
 
 /// Installed apps (simctl listapps --json): bundle id -> its Info (Path, CFBundleExecutable, CFBundleDisplayName ...)
@@ -301,9 +304,16 @@ fn sample(procs: &HashMap<u32, Row>, pids: &[u32]) -> HashMap<u32, u64> {
 
 /// The state of one app, or (bundle None) of every app running on the phone
 pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>> {
+    Ok(states(inst, bundle)?.apps)
+}
+
+/// `app_state` with the device's lock state (`x86sim app-state --json`, MCP app_state)
+pub fn states(inst: &Instance, bundle: Option<&str>) -> Result<AppStates> {
     let apps = installed(inst)?;
+    let locked = crate::ax::locked(inst);
+    let of = |apps: Vec<AppState>| AppStates { phone: inst.name.clone(), apps, locked, ..Default::default() };
     if let Some(b) = bundle.filter(|b| !apps.contains_key(*b)) {
-        return Ok(vec![system_state(inst, b)]);
+        return Ok(of(vec![system_state(inst, b)]));
     }
     let log = launchd_log(inst);
     let hz = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as f64;
@@ -364,7 +374,18 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
         });
     }
     out.sort_by(|a, b| a.bundle_id.cmp(&b.bundle_id));
-    Ok(out)
+    Ok(of(out))
+}
+
+impl AppStates {
+    /// One line per app (or "no app running"), and whether the device is locked
+    pub fn text(&self) -> String {
+        let mut t = if self.apps.is_empty() { "no app running".to_string() } else { self.apps.iter().map(|x| x.text()).collect::<Vec<_>>().join("\n") };
+        if self.locked == Some(true) {
+            t += "\ndevice locked: the Lock Screen is up (sim_system unlock)";
+        }
+        t
+    }
 }
 
 /// A bundle id that is no installed app: a process of the system whose launchd label (or app bundle id) it is,

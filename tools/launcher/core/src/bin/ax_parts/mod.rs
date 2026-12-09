@@ -319,15 +319,11 @@ fn run(mut args: Vec<String>) -> Result<()> {
             x86sim_core::json::print(&v)?;
         }
         "app-state" | "appstate" => {
-            let v = x86sim_core::appstate::app_state(&inst, args.first().map(|s| s.as_str()))?;
+            let v = x86sim_core::appstate::states(&inst, args.first().map(|s| s.as_str()))?;
             if json {
-                x86sim_core::json::print(&x86sim_core::appstate::AppStates { phone: inst.name.clone(), apps: v, ..Default::default() })?;
-            } else if v.is_empty() {
-                println!("no app running");
+                x86sim_core::json::print(&v)?;
             } else {
-                for x in &v {
-                    println!("{}", x.text());
-                }
+                println!("{}", v.text());
             }
         }
         "screenshot" | "shot" => {
