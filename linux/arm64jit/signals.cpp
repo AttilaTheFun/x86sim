@@ -295,6 +295,10 @@ int guest_fault_now(GuestThread &t, int sig, int code, u64 addr, u64 pc, uint32_
     // the guest's handler (and the native calls it makes) runs on the interrupted thread's stack below its red zone,
     // not on the 48 KB Linux sigaltstack this handler is on (when it is: else right here)
     const u64 irsp = (u64)uc->uc_mcontext.gregs[REG_RSP], here = (u64)__builtin_frame_address(0);
+    // said before the handler too: a crash reporter's handler that re-raises the signal never returns, so the line after
+    // it never came and the log had only the re-raise ("signal 7 sent by pid 0 (code -6), no guest action": x86sim#231)
+    logf("guest signal %d (code %d) at pc %#lx addr %#lx%s: the guest's handler runs", sig, code, (unsigned long)pc,
+         (unsigned long)addr, in_jit ? "" : " (not translated code)");
     FaultCall f{&t, sig, false, !(here < irsp && irsp - here < (1u << 20))};
     if (f.switched) a64_call_on_stack(fault_call, &f, (void *)((irsp - 256) & ~15ull));
     else fault_call(&f);
