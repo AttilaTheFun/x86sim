@@ -183,7 +183,13 @@ fn app_pids(app: &Value, pids: &[u32]) -> Vec<u32> {
 /// asking then read "foreground (inactive)" for an app behind the home screen. So an inactive app is asked again
 /// for up to INACTIVE_SETTLE until it is something else; one that stays inactive is on screen under something
 /// (Control Center, an alert, Notification Center) or behind the Lock Screen (`locked`).
-fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>, locked: Option<bool>) -> String {
+fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>, sb: &Springboard) -> String {
+    // FrontBoard suspended it: not asked (a request to a suspended app waits in its socket after the client gave up,
+    // and its answer went into a closed connection when it came back: SIGPIPE killed it)
+    if sb.suspended.contains(&pid) {
+        return "suspended".into();
+    }
+    let locked = sb.locked;
     let t0 = std::time::Instant::now();
     loop {
         let st = ui_state_now(inst, pid, host_pid, procs);
@@ -194,6 +200,20 @@ fn ui_state(inst: &Instance, pid: u32, host_pid: u32, procs: &HashMap<u32, Row>,
             return if locked == Some(true) { "foreground (inactive, behind the Lock Screen)".into() } else { st };
         }
         std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
+/// SpringBoard's word on the device (its simax `info`): locked, and the processes FrontBoard suspended
+#[derive(Default)]
+struct Springboard {
+    locked: Option<bool>,
+    suspended: std::collections::HashSet<u32>,
+}
+
+impl Springboard {
+    fn of(inst: &Instance) -> Springboard {
+        let v = crate::ax::springboard_info(inst).unwrap_or_default();
+        Springboard { locked: v["locked"].as_bool(), suspended: v["suspended"].as_array().into_iter().flatten().filter_map(Value::as_u64).map(|p| p as u32).collect() }
     }
 }
 
@@ -332,8 +352,8 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
 /// `app_state` with the device's lock state (`x86sim app-state --json`, MCP app_state)
 pub fn states(inst: &Instance, bundle: Option<&str>) -> Result<AppStates> {
     let apps = installed(inst)?;
-    let locked = crate::ax::locked(inst);
-    let of = |apps: Vec<AppState>| AppStates { phone: inst.name.clone(), apps, locked, ..Default::default() };
+    let sb = Springboard::of(inst);
+    let of = |apps: Vec<AppState>| AppStates { phone: inst.name.clone(), apps, locked: sb.locked, ..Default::default() };
     if let Some(b) = bundle.filter(|b| !apps.contains_key(*b)) {
         return Ok(of(vec![system_state(inst, b)]));
     }
@@ -374,7 +394,7 @@ pub fn states(inst: &Instance, bundle: Option<&str>) -> Result<AppStates> {
                 Proc {
                     pid,
                     host_pid: p,
-                    state: ui_state(inst, pid, p, &procs2, locked),
+                    state: ui_state(inst, pid, p, &procs2, &sb),
                     memory_mb: mb(status_kb(&read(&format!("/proc/{p}/status")), "VmRSS:")),
                     cpu_pct: cpu.round(),
                     uptime_ms: ((now - start).max(0.0) * 1000.0) as u64,
