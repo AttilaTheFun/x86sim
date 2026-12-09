@@ -1858,6 +1858,16 @@ static bool write_all(int fd, const char* p, size_t n) {
 	return true;
 }
 
+// The client hung up: a request that came while this process was suspended (RunningBoard's suspension: the
+// listener never ran) waits in the socket after its client gave up. Writing the answer into that closed connection
+// raised SIGPIPE, whose default action killed the app as it came back (a game sent Home and launched again died of
+// SIGPIPE at once). Its request is still read; the answer is not written.
+static bool peer_gone(int fd) {
+	char c;
+	ssize_t n = recv(fd, &c, 1, MSG_PEEK | MSG_DONTWAIT);
+	return n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR);
+}
+
 static void serve(int fd) {
 	NSMutableData* buf = [NSMutableData data];
 	char tmp[4096];
@@ -1903,7 +1913,7 @@ static void serve(int fd) {
 				if (dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(timeout * NSEC_PER_SEC))) != 0)
 					answer = [NSJSONSerialization dataWithJSONObject:@{ @"error": @"busy: the main thread did not answer in time",
 						@"pid": @(getpid()), @"bundle": NSBundle.mainBundle.bundleIdentifier ?: @"" } options:0 error:nil];
-				if (!write_all(fd, answer.bytes, answer.length) || !write_all(fd, "\n", 1)) goto out;
+				if (peer_gone(fd) || !write_all(fd, answer.bytes, answer.length) || !write_all(fd, "\n", 1)) goto out;
 			}
 		}
 	}
@@ -1937,6 +1947,9 @@ static void* listen_thread(void* arg) {
 		// connection crashed apps when it exited (arm64jit's pthread_exit thunk, Preferences under the translator)
 		struct timeval tv = { 30, 0 };
 		setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+		// a client that hangs up while its answer is written is no reason to die (peer_gone)
+		int one = 1;
+		setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
 		@autoreleasepool { serve(c); }
 	}
 	return NULL;
