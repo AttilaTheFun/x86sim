@@ -25,8 +25,9 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone}, "required": ["phone"]}}),
         json!({"name": "sim_clone", "description": "Copy a device that is off as a new device with the given name (simctl clone): same model, version, apps and data (reflinked: no space until it changes).",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "name": {"type": "string"}}, "required": ["phone", "name"]}}),
-        json!({"name": "app_logs", "description": "An app's logs in one answer: the crash report of its last run that crashed (the translator's guest backtrace, symbolicated against the dyld cache and the app) and the tail of its os_log file (recorded when it was launched with os_log on: relaunch=true restarts it that way and returns what it logs in the next `secs` seconds).",
-               "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "lines": {"type": "integer"}, "relaunch": {"type": "boolean"}, "secs": {"type": "number"}}, "required": ["bundle_id"]}}),
+        json!({"name": "app_logs", "description": "An app's logs in one answer: the crash report of its last run that crashed (the translator's guest backtrace, symbolicated against the dyld cache and the app; a guest signal or fault no handler took, a fatal native fault: the translator log's lines from there), why its last run aborted, the last `translator` lines (default 20; 0: none) of the translator's log of its newest run, the running one while it runs (guest signals, faults, GC suspend lines; filter: only lines containing that text), and the tail of its os_log file (recorded when it was launched with os_log on: relaunch=true restarts it that way and returns what it logs in the next `secs` seconds).",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "lines": {"type": "integer"}, "relaunch": {"type": "boolean"}, "secs": {"type": "number"},
+                   "translator": {"type": "integer", "minimum": 0, "description": "lines of the translator log's tail (default 20, 0: none)"}, "filter": {"type": "string", "description": "only the translator log's lines that contain this text (e.g. \"suspend:\", \"signal\")"}}, "required": ["bundle_id"]}}),
         json!({"name": "sim_keychain_reset", "description": "Delete every keychain item (simctl keychain reset).", "inputSchema": {"type": "object", "properties": {"phone": phone}}}),
         json!({"name": "sim_locale", "description": "The device's language order and region (Settings > Language & Region): languages e.g. [\"fr-CA\", \"en\"], locale e.g. \"fr_CA\". Without either: reads them. Apps take it at their next start. A new language order restarts SpringBoard, as on Apple's simulator (running apps close): the call returns once the new SpringBoard takes launches (wait=false: at once, while it restarts). A new region alone restarts nothing.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "languages": {"type": "array", "items": {"type": "string"}}, "locale": {"type": "string"}, "wait": {"type": "boolean", "description": "after a new language order, wait for SpringBoard's restart (default true)"}}}}),
@@ -199,7 +200,10 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if !valid_bundle_id(&bid) {
                         return Some(Err(anyhow::anyhow!("bundle_id {bid:?} is not a bundle id (com.example.App)")));
                     }
-                    let mut v = vec![bid, "--lines".into(), a["lines"].as_u64().unwrap_or(60).min(5000).to_string()];
+                    let mut v = vec![bid, "--lines".into(), a["lines"].as_u64().unwrap_or(60).min(5000).to_string(), "--translator".into(), a["translator"].as_u64().unwrap_or(20).min(5000).to_string()];
+                    if let Some(g) = opt("filter").filter(|g| !g.is_empty()) {
+                        v.push(format!("--grep={g}"));
+                    }
                     if a["relaunch"].as_bool().unwrap_or(false) {
                         // a relaunch follows the app's os_log: for `secs`, then the follow stops
                         v.push("--relaunch".into());

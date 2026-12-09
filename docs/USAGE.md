@@ -82,6 +82,7 @@ x86sim location set 48.8584,2.2945            # also: routes and scenarios
 x86sim addmedia photo.jpg clip.mov
 x86sim log stream --app com.example.myapp
 x86sim logs com.example.myapp                 # its os_log and last crash report, symbolicated
+x86sim logs com.example.myapp --translator 200 --grep suspend:   # and its translator log's matching lines
 x86sim app-state com.example.myapp            # running? foreground / background / suspended, memory, last exit
 x86sim net work capture com.example.myapp on --relaunch   # its network requests: net log, net show ID, net mock
 
