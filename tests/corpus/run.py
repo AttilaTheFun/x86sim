@@ -4,6 +4,9 @@
 For each app: its repository at the pinned commit (shallow fetch, submodules when the entry says so) into
 WORK/src/<name>-<commit>, then MCP dev_test on the device of its kind (build with Swift Build or the app's own kind,
 install, launch, wait --secs, check it still runs, screenshot), the crash report and log when it died.
+An entry may also have: "env" (variables for its build and run, e.g. X86SIM_UNITY_DEVICE), "alive_s" (wait that long
+instead of --secs, then the app must still answer: an app whose main thread no longer answers is "hung"), "known" (the
+x86Sim issue it fails on until fixed: the report shows it in place of the failure's last line).
 One device per kind (corpus-iphone, -ipad, -tv, -watch, -vision; made when missing), booted while this process holds
 a phone slot (tests/dev/mcp_dev.py), stopped before the next kind. Apps run one at a time.
 
@@ -131,7 +134,8 @@ def run_step(src, cmd, a):
     libraries (Provenance's cores): the build's timeout"""
     bin_dir = os.path.join(a.work, "bin")
     sh([a.mcp, "tool", "--wrappers", bin_dir])
-    env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+    # CORPUS: this folder, for files an entry's steps add to the app (tests/corpus/unity/...)
+    env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), CORPUS=HERE)
     r = subprocess.run(["bash", "-c", cmd], cwd=src, env=env, capture_output=True, text=True, timeout=a.build_timeout)
     if r.returncode:
         raise RuntimeError("%s: %s" % (cmd, (r.stderr or r.stdout).strip()[-600:]))
@@ -171,12 +175,13 @@ def run_app(app, a, work, phone, log):
     env.pop("XCODE_SCHEME", None)
     if app.get("scheme"):
         env["XCODE_SCHEME"] = app["scheme"]
+    env.update(app.get("env", {}))
     shot = os.path.join(work, "results", app["id"] + ".png")
     m = Mcp(a.mcp, phone, log, env=env, timeout=a.build_timeout)
     try:
         t0 = time.monotonic()
         try:
-            text, err = m.call("dev_test", project=os.path.join(src, app.get("dir") or ""), secs=app.get("secs", a.secs), screenshot=shot)
+            text, err = m.call("dev_test", project=os.path.join(src, app.get("dir") or ""), secs=app.get("alive_s", app.get("secs", a.secs)), screenshot=shot)
         except TimeoutError as e:
             return dict(res, status="timeout", detail=str(e))
         res["run_s"] = round(time.monotonic() - t0)
@@ -193,9 +198,16 @@ def run_app(app, a, work, phone, log):
         run = t.get("run", {})
         res.update(bundle_id=run.get("bundle_id"), app=run.get("app"), build_run_s=run.get("secs"), pid=t.get("pid"),
                    screenshot=t.get("screenshot"))
+        m.timeout = 120
+        if t.get("passed") and app.get("alive_s"):
+            # running is not enough: a main thread that stopped answering (a stall in the runtime) is a failure too
+            m.call("app_state", bundle_id=run.get("bundle_id", ""))
+            procs = [p for x in m.data().get("apps", []) for p in x.get("processes", [])]
+            busy = [p.get("state", "") for p in procs if not p.get("state", "").startswith(("foreground", "running", "background"))]
+            if not procs or busy:
+                return dict(res, status="hung" if procs else "died", detail="after %d s: %s" % (app["alive_s"], ", ".join(busy) or "not running"))
         if t.get("passed"):
             return dict(res, status="ok")
-        m.timeout = 120
         logs, _ = m.call("app_logs", bundle_id=run.get("bundle_id", ""), lines=60)
         return dict(res, status="died", detail=logs.strip()[-2500:])
     finally:
@@ -216,8 +228,8 @@ def report(apps, work):
             ok_fw.update(fw)
         why = (r.get("detail") or "").strip().splitlines()
         # an app that fails the same way with Xcode, or on a Swift toolchain gap: said so instead of its last line
-        if r["status"] != "ok" and (app.get("apple") or app.get("toolchain")):
-            why = ["apple: " + app["apple"]] if app.get("apple") else ["toolchain: " + app["toolchain"]]
+        if r["status"] != "ok" and (app.get("apple") or app.get("toolchain") or app.get("known")):
+            why = ["apple: " + app["apple"]] if app.get("apple") else ["toolchain: " + app["toolchain"]] if app.get("toolchain") else ["known: " + app["known"]]
         rows.append("| %s | %s | %d | %s | %s | %s |" % (app["id"], app["device"], app["tier"], r["status"], r.get("run_s", ""),
                                                       (why[-1][:160] if why and r["status"] != "ok" else "").replace("|", "/")))
     n_ok = sum(1 for x in rows if "| ok |" in x)
