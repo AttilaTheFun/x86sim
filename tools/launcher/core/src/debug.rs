@@ -423,7 +423,7 @@ impl Dap {
         let ok = !has_error(&out);
         let (state, now) = self.snapshot();
         if state == "stopped" && (before != "stopped" || now != stops) {
-            out += &self.eval("thread list", Duration::from_secs(60)).unwrap_or_default();
+            out += &brief_threads(&self.eval("thread list", Duration::from_secs(60)).unwrap_or_default());
         }
         json!({"ok": ok, "output": out, "state": state})
     }
@@ -448,6 +448,30 @@ fn read_frame(r: &mut impl BufRead) -> Option<Value> {
     let mut b = vec![0; len?];
     r.read_exact(&mut b).ok()?;
     serde_json::from_slice(&b).ok()
+}
+
+/// A stop's `thread list` cut to what Xcode's debug bar shows first: the process line, the selected thread and those
+/// with a stop reason (at most 8), then how many others there are. A Unity game's 120 threads were every answer.
+fn brief_threads(list: &str) -> String {
+    let (mut out, mut kept, mut others) = (String::new(), 0, 0);
+    for l in list.lines() {
+        let t = l.trim_start();
+        let thread = t.starts_with("thread #") || t.starts_with("* thread #");
+        if !thread {
+            out += l;
+            out.push('\n');
+        } else if t.starts_with('*') || (t.contains("stop reason =") && kept < 8) {
+            out += l;
+            out.push('\n');
+            kept += 1;
+        } else {
+            others += 1;
+        }
+    }
+    if others > 0 {
+        out += &format!("  ... {others} other thread{} (debug_command 'thread list' lists them, 'bt all' their stacks)\n", if others == 1 { "" } else { "s" });
+    }
+    out
 }
 
 /// lldb printed an error (lldb-dap answers every command as a success)
@@ -504,7 +528,7 @@ pub fn serve(cfg: &Value) -> Result<()> {
             res["command"] = json!(c);
             items.push(res);
         }
-        let threads = dap.eval("thread list", Duration::from_secs(60))?;
+        let threads = brief_threads(&dap.eval("thread list", Duration::from_secs(60))?);
         let state = dap.snapshot().0;
         Ok(json!({"setup": items, "ok": state == "stopped", "state": state, "threads": threads}))
     })();
@@ -555,6 +579,21 @@ mod tests {
         let console = "To get started\nRunning attachCommands:\n(lldb) platform select remote-ios\n  Platform: remote-ios\n(lldb) process connect x\nProcess 7 stopped\r\n";
         let s = split_setup(console, &cmds);
         assert_eq!(s, vec![(cmds[0].clone(), "  Platform: remote-ios\n".into()), (cmds[1].clone(), "Process 7 stopped\n".into())]);
+    }
+
+    /// unity3 dogfood: every stop answered all of a Unity game's threads
+    #[test]
+    fn a_stop_shows_its_threads_not_all() {
+        let mut l = String::from("Process 77 stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP\n");
+        for i in 2..=120 {
+            l += &format!("  thread #{i}, name = 'Worker {i}'\n");
+        }
+        l += "  thread #121, name = 'Render', stop reason = breakpoint 1.1\n";
+        let b = brief_threads(&l);
+        assert!(b.starts_with("Process 77 stopped\n* thread #1,"), "{b}");
+        assert!(b.contains("thread #121, name = 'Render', stop reason = breakpoint 1.1") && !b.contains("Worker"), "{b}");
+        assert!(b.ends_with("... 119 other threads (debug_command 'thread list' lists them, 'bt all' their stacks)\n"), "{b}");
+        assert_eq!(brief_threads("Process 1 stopped\n* thread #1, stop reason = x\n"), "Process 1 stopped\n* thread #1, stop reason = x\n");
     }
 
     #[test]
