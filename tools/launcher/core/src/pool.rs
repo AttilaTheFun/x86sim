@@ -934,9 +934,15 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
         // (one that is off: it is its taker's in the queue only once it is up, so its boot waits for a device slot as
         // any other does)
         let mut boots = false;
+        // no member at all (or none that still exists): nothing can ever serve this take, so it doesn't wait
+        let mut empty = false;
         let got = with_state(pool, |st| {
             reap(st);
             recycle_hung(st, &lv);
+            if !st.members.keys().any(|id| lv.contains_key(id)) {
+                empty = true;
+                return Ok(None);
+            }
             let Some(ahead) = queue::pool_wait(&line, &ticket.0, &who)? else {
                 cancelled = true;
                 return Ok(None);
@@ -1078,6 +1084,7 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
         if let Some(t) = got {
             return Ok(t);
         }
+        anyhow::ensure!(!empty, "the pool '{pool}' has no devices: make them with x86sim pool up N --pool {pool}, or start a device of your own (x86sim start NAME / MCP sim_start)");
         if t0.elapsed().as_secs_f64() >= until {
             let s = status(pool)?;
             let off = s.members.iter().filter(|m| !m.ready && m.state == "free").count();
@@ -1514,6 +1521,21 @@ mod tests {
         assert_eq!(ino, std::fs::metadata(&p).unwrap().ino(), "the waiter holds the file at the path, not the removed one");
         drop(waiter.join().unwrap());
         let _ = std::fs::remove_file(&p);
+    }
+
+    /// #234: a take that waits on a pool with no devices fails at once (nothing could ever serve it), and leaves no
+    /// waiter in the queue
+    #[test]
+    fn a_take_on_an_empty_pool_does_not_wait() {
+        let pool = format!("e{}", std::process::id() % 100000);
+        let t0 = Instant::now();
+        let e = take(&pool, &TakeOpts { holder: "test".into(), wait_s: 600, ..Default::default() }).unwrap_err().to_string();
+        assert!(t0.elapsed() < Duration::from_secs(30), "waited {:?}", t0.elapsed());
+        assert!(e.contains("has no devices") && e.contains(&format!("x86sim pool up N --pool {pool}")), "{e}");
+        let line = dir().join(&pool).display().to_string();
+        assert!(!queue::with(|q| q.waiters.values().any(|w| w.pool == line)).unwrap());
+        let _ = std::fs::remove_file(dir().join(format!("{pool}.json")));
+        let _ = std::fs::remove_file(dir().join(format!("{pool}.lock")));
     }
 
     #[test]
