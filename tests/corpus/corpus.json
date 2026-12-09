@@ -2108,6 +2108,85 @@
    },
    "alive_s": 90,
    "note": "Trash Dash, upgraded from 2021.3 to Unity 6000.3.9f1 (as #231's app): IL2CPP device build converted at install; Addressables (characters, themes, loaded and released each run), Unity Ads 3.7.5 (static UnityAds.framework, embedded with one editor-only fix), IAP, Analytics, URP, audio. X86SimRunnerAutoplay.cs plays it by itself (runs, game over, loadout, again); the churn script makes the GC run every few seconds"
+  },
+  {
+   "id": "red-runner",
+   "repo": "https://github.com/BayatGames/RedRunner",
+   "commit": "0d96182b50cfcb8d16e01e34ffd4f532b96fd2ef",
+   "license": "MIT",
+   "dir": "",
+   "scheme": "",
+   "device": "iphone",
+   "tier": 3,
+   "kind": "unity",
+   "frameworks": [
+    "Metal",
+    "UIKit",
+    "AVFoundation"
+   ],
+   "extensions": [],
+   "prep": [
+    "run:\"$CORPUS/unity/unity-prep.sh\" . 6000.3.9f1 Assets/Scenes/Play.unity --incremental-gc --churn --bundle-id com.bayatgames.redrunner --drop com.unity.collab-proxy"
+   ],
+   "env": {
+    "X86SIM_UNITY_DEVICE": "1"
+   },
+   "alive_s": 90,
+   "note": "Red Runner, a 2D platformer (Physics 2D, post-processing, audio mixer, save files), 6000.2 upgraded to Unity 6000.3.9f1 as #231's app: IL2CPP device build converted at install; the churn script makes the GC run every few seconds"
+  },
+  {
+   "id": "chop-chop",
+   "repo": "https://github.com/UnityTechnologies/open-project-1",
+   "commit": "608eac98df29cd97821a6115cd52dfb9027345b1",
+   "license": "Apache-2.0",
+   "dir": "UOP1_Project",
+   "scheme": "",
+   "device": "iphone",
+   "tier": 3,
+   "kind": "unity",
+   "frameworks": [
+    "Metal",
+    "UIKit",
+    "GameController",
+    "AVFoundation"
+   ],
+   "extensions": [],
+   "prep": [
+    "run:\"$CORPUS/unity/unity-prep.sh\" UOP1_Project 6000.3.9f1 - --incremental-gc --churn --add Editor/X86SimAddressables.cs --bundle-id com.unitytechnologies.chopchop --define URP_COMPATIBILITY_MODE --drop com.unity.ide.vscode --drop com.unity.learn.iet-framework --drop com.unity.ui.builder --drop com.unity.recorder --drop com.unity.polybrush --drop com.unity.textmeshpro --pkg com.unity.addressables@2.8.1 --pkg com.unity.localization@1.5.8 --pkg com.unity.inputsystem@1.18.0 --pkg com.unity.cinemachine@2.10.5 --pkg com.unity.burst@1.8.28 --pkg com.unity.probuilder@6.0.8 --pkg com.unity.animation.rigging@1.4.1 --pkg com.unity.scriptablebuildpipeline@2.5.2 --pkg com.unity.settings-manager@2.1.1 --pkg com.unity.timeline@1.8.10 --pkg com.unity.render-pipelines.universal@17.3.0 --pkg com.unity.ugui@2.0.0 --pkg com.unity.ide.rider@3.0.38 --pkg com.unity.ide.visualstudio@2.0.25 --rm Assets/Shaders/Unused/ScriptableRenderFeatures/DepthNormalsFeature.cs"
+   ],
+   "env": {
+    "X86SIM_UNITY_DEVICE": "1"
+   },
+   "alive_s": 90,
+   "note": "Chop Chop (Unity Open Project #1), a 3D action-adventure: 2020.3 upgraded to Unity 6000.3.9f1 (packages set to the editor's own versions), IL2CPP device build converted at install; Addressables scenes and assets, Localization, Input System (played with sim_gamepad), Cinemachine, Timeline cutscenes, Burst, URP toon shading; the churn script makes the GC run every few seconds"
+  },
+  {
+   "id": "boss-room",
+   "repo": "https://github.com/Unity-Technologies/com.unity.multiplayer.samples.coop",
+   "commit": "1299ba4fc97d83b634e7d32a86c438ba668d7f9c",
+   "license": "Unity Companion License",
+   "dir": "",
+   "scheme": "",
+   "device": "iphone",
+   "tier": 3,
+   "kind": "unity",
+   "lfs": "Assets",
+   "frameworks": [
+    "Metal",
+    "UIKit",
+    "GameController",
+    "AVFoundation",
+    "Network"
+   ],
+   "extensions": [],
+   "prep": [
+    "run:\"$CORPUS/unity/unity-prep.sh\" . 6000.3.9f1 - --churn --drop com.unity.collab-proxy --drop com.unity.learn.iet-framework --drop com.unity.learn.iet-framework.authoring --drop com.unity.toolchain.macos-x86_64-linux-x86_64 --drop com.unity.memoryprofiler --drop com.unity.performance.profile-analyzer --pkg com.unity.render-pipelines.universal@17.3.0 --rm Assets/Editor/Tutorials"
+   ],
+   "env": {
+    "X86SIM_UNITY_DEVICE": "1"
+   },
+   "alive_s": 90,
+   "note": "Boss Room, Unity's co-op action RPG sample (Netcode for GameObjects, Unity Transport, Gaming Services authentication, VContainer, Input System, Cinemachine 3, URP), 6000.0 upgraded to Unity 6000.3.9f1: IL2CPP device build converted at install; played as host over IP on the phone itself; the churn script makes the GC run every few seconds"
   }
  ]
 }
