@@ -8,6 +8,8 @@
 //!   godot         the Godot editor's headless export into build/godot-ios; an iOS device build (the template's simulator
 //!                 library is x86_64 only), converted for the simulator by x86Sim at install.
 //!   unity         the Unity editor's export into build/unity-ios (IL2CPP, arm64 simulator), made buildable on Linux.
+//!                 X86SIM_UNITY_DEVICE=1: an iOS device export and build instead, converted for the simulator at install
+//!                 (a game whose packages ship device-only iOS plugins does not link for the simulator, with Xcode either).
 use super::{path_first, titled, xcode, Say};
 use crate::dev::project::{has_dep, package_json, shell_native_dir};
 use crate::dev::setup::pods::{bin_dir as pod_bin, pod, pod_home, tempdir};
@@ -21,10 +23,11 @@ use std::process::{Command, Stdio};
 /// The shell's step, then the Xcode project's build: the .app
 pub fn build(d: &Path, kind: Kind, platform: &str, device: bool, release: bool, say: Say) -> Result<PathBuf> {
     anyhow::ensure!(platform == "ios", "{kind} apps build for iPhone and iPad devices here (not {platform})");
-    prepare(d, kind, say)?;
+    let device = device || kind == Kind::Godot || (kind == Kind::Unity && std::env::var("X86SIM_UNITY_DEVICE").is_ok_and(|v| v == "1"));
+    prepare(d, kind, device, say)?;
     let native = shell_native_dir(d, kind);
     anyhow::ensure!(xcode::container(&native).is_some(), "{}: no Xcode project after the {kind} step", native.display());
-    xcode::build(&native, platform, kind == Kind::Godot || device, release, say).map_err(|e| e.context("the Xcode project's build"))
+    xcode::build(&native, platform, device, release, say).map_err(|e| e.context("the Xcode project's build"))
 }
 
 /// The CocoaPods wrapper first on PATH, for CLIs that run `pod install`
@@ -35,14 +38,14 @@ fn with_pod(c: &mut Command) {
 }
 
 /// node_modules, the web build, the shell's native project: what the Xcode build needs
-fn prepare(d: &Path, kind: Kind, say: Say) -> Result<()> {
+fn prepare(d: &Path, kind: Kind, device: bool, say: Say) -> Result<()> {
     let native = shell_native_dir(d, kind);
     match kind {
         Kind::Godot => {
             say("== Godot: export the iOS Xcode project");
             return godot_export(d, &native, say).map(drop);
         }
-        Kind::Unity => return unity_export(d, &native, say),
+        Kind::Unity => return unity_export(d, &native, device, say),
         _ => {}
     }
     let js = super::pods::node_modules(d, say)?;
@@ -213,8 +216,8 @@ impl Drop for Added {
 /// (iOS Build Support and an activated licence: `unity install <version> -m ios`, `unity auth login`, `unity license
 /// activate --personal`). UNITY_EDITOR names the editor, else ~/Unity/Hub/Editor/<the project's version>/Editor/Unity;
 /// UNITY_HOME is the home it runs with (its licence) when that is not $HOME. tools/dev/shells/unity/X86SimBuild.cs is
-/// copied into Assets/Editor for the run.
-pub fn unity_export(proj: &Path, out: &Path, say: Say) -> Result<()> {
+/// copied into Assets/Editor for the run. DEVICE: an iOS device export (iphoneos) instead of the simulator's.
+pub fn unity_export(proj: &Path, out: &Path, device: bool, say: Say) -> Result<()> {
     let proj = proj.canonicalize()?;
     std::fs::create_dir_all(out)?;
     let out = out.canonicalize()?;
@@ -235,9 +238,12 @@ pub fn unity_export(proj: &Path, out: &Path, say: Say) -> Result<()> {
         std::fs::copy(assets().join("shells/unity/X86SimBuild.cs"), &script)?;
     }
     let log = PathBuf::from(format!("{}.unity.log", out.display()));
-    say(&format!("== Unity {ver}: export {} for iOS (IL2CPP) -> {}", proj.display(), out.display()));
+    say(&format!("== Unity {ver}: export {} for iOS {} (IL2CPP) -> {}", proj.display(), if device { "devices" } else { "Simulator" }, out.display()));
     let mut c = Command::new(&editor);
     c.args(["-batchmode", "-quit", "-nographics", "-projectPath"]).arg(&proj).args(["-executeMethod", "X86SimBuild.IOS", "-buildOutput"]).arg(&out).arg("-logFile").arg(&log).env("HOME", &uhome);
+    if device {
+        c.arg("-device");
+    }
     let rc = stream(c, say)?;
     let text = std::fs::read_to_string(&log).unwrap_or_default();
     if rc != 0 || !text.contains("x86sim: build Succeeded") {
@@ -259,6 +265,9 @@ const OVERLAY: &str = concat!(
     r#"        mkdir -p \"$LINUX_TC/usr/bin\"\n"#,
     r#"        for t in \"$UNITY_TOOLCHAIN_DIR\"/usr/bin/*; do ln -sfn \"$t\" \"$LINUX_TC/usr/bin/\"; done\n"#,
     r#"        cp -f \"$PROJECT_DIR/Il2CppOutputProject/linux-libtool\" \"$LINUX_TC/usr/bin/libtool\"\n"#,
+    // a device build's compile lines carry -arch arm64 and no -target: Apple's clang takes the Darwin target from
+    // -arch, Linux clang its own host's
+    r#"        if [ \"$PLATFORM_NAME\" = iphoneos ]; then for c in clang clang++; do rm -f \"$LINUX_TC/usr/bin/$c\"; printf '#!/bin/sh\\nexec \"%s\" -target arm64-apple-ios \"$@\"\\n' \"$UNITY_TOOLCHAIN_DIR/usr/bin/$c\" > \"$LINUX_TC/usr/bin/$c\"; chmod +x \"$LINUX_TC/usr/bin/$c\"; done; fi\n"#,
     r#"        UNITY_TOOLCHAIN_DIR=\"$LINUX_TC\"\n"#,
     r#"    fi\n"#,
 );
