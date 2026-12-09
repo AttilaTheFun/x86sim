@@ -102,7 +102,7 @@ impl Scope {
     pub fn list(&self, tools: &mut Vec<Value>) {
         tools.push(super::files::upload_tool());
         for t in tools.iter_mut().filter(|t| super::files::OUT_TOOLS.iter().any(|(n, _)| t["name"] == *n)) {
-            if let Some(r) = t["inputSchema"]["required"].as_array_mut() {
+            if let Some(r) = t["inputSchema"].get_mut("required").and_then(Value::as_array_mut) {
                 r.retain(|x| x != "path");
             }
             let d = t["description"].as_str().unwrap_or("").to_string();
@@ -207,6 +207,25 @@ fn check_paths(tool: &str, args: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #241: an output tool whose schema has no `required` (sim_record_video) gets none, not `"required": null`
+    /// (strict MCP clients reject the whole listing); one that has it loses only `path`
+    #[test]
+    fn list_keeps_required_an_array_or_absent() {
+        for s in [Scope::Full, Scope::Devices { phone: None }] {
+            let mut tools = vec![
+                json!({"name": "sim_record_video", "description": "Record.", "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}}}),
+                json!({"name": "sim_screenshot", "description": "Shot.", "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path", "phone"]}}),
+            ];
+            s.list(&mut tools);
+            let by = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap().clone();
+            assert!(by("sim_record_video")["inputSchema"].get("required").is_none());
+            assert_eq!(by("sim_screenshot")["inputSchema"]["required"], json!(["phone"]));
+            for t in &tools {
+                assert!(t["inputSchema"].get("required").is_none_or(Value::is_array), "{}", t["name"]);
+            }
+        }
+    }
 
     #[test]
     fn devices_scope_keeps_to_devices() {
