@@ -189,7 +189,8 @@ Playing a game over MCP: `screenshot format=jpeg` (an eighth of the PNG for a 3D
 for the part that matters, 15-30 ms a shot when no action just happened (right after one it waits for the screen to
 settle; `settle=false` never waits); `wait seconds=N` lets the game run between inputs (also as a `batch` step);
 `key right hold_ms=800` holds a key (a game reading the keyboard's state walks while it is down; `action=down`, `wait`,
-`action=up` for longer);
+`action=up` for longer); a Unity button that ignores taps (a game whose UI takes only a gamepad) takes
+`ax_action action=activate`;
 `app_logs translator=200 filter="signal"` reads the translator's log of the app's run; `sim_system action=unlock`
 gets past the Lock Screen.
 
