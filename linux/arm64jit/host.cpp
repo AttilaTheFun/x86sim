@@ -610,7 +610,11 @@ static unsigned long hex(const char *p, const char **end) {  // no locale/TLS (s
     if (end) *end = p;
     return v;
 }
-// Fatal-fault report: the mapping (from /proc/self/maps, read with raw syscalls into a static buffer) of an address.
+// Fatal-fault report: the mapping (from /proc/self/maps, read with raw syscalls into a static buffer) of an address,
+// as "<file>+<address from the image's load base>": the number llvm-symbolizer / addr2line / nm / atos take (the start
+// of the file's mapping at offset 0 is the base; an ELF's or a Mach-O image's first segment is there). The file offset
+// /proc/self/maps gives differs from it past the first segment (libarm64jit's code: +0x1000), so it is added when it
+// differs ("(file offset ...)"). An anonymous mapping: its name and the offset into it.
 static void maps_line(u64 a, char *out, size_t n) {
     static char buf[1 << 20];
     out[0] = 0;
@@ -620,19 +624,56 @@ static void maps_line(u64 a, char *out, size_t n) {
     while (len < (long)sizeof buf - 1 && (r = syscall(SYS_read, fd, buf + len, sizeof buf - 1 - len)) > 0) len += r;
     syscall(SYS_close, fd);
     buf[len] = 0;
+    // "lo-hi perms offset dev inode path": lo, offset and path (nullptr: none) of the line at l, which ends at le
+    auto parse = [](const char *l, const char *le, unsigned long *lo, unsigned long *off, const char **path, size_t *plen) {
+        const char *q;
+        *lo = hex(l, &q);
+        hex(*q == '-' ? q + 1 : q, &q);
+        while (q < le && *q == ' ') q++;  // past the perms to the offset
+        while (q < le && *q != ' ') q++;
+        while (q < le && *q == ' ') q++;
+        *off = hex(q, nullptr);
+        for (int f = 0; f < 3; f++) {  // past offset, dev, inode to the path
+            while (q < le && *q != ' ') q++;
+            while (q < le && *q == ' ') q++;
+        }
+        *path = q < le ? q : nullptr;
+        *plen = (size_t)(le - q);
+    };
     for (char *l = buf; *l;) {
         char *e = strchr(l, '\n');
-        if (e) *e = 0;
+        char *le = e ? e : l + strlen(l);
         const char *q;
         unsigned long lo = hex(l, &q), hi = hex(*q == '-' ? q + 1 : q, &q);
         if (a >= lo && a < hi) {
-            // "lo-hi perms offset ...": report the file offset (= ELF vaddr for these libraries' segments)
-            while (*q == ' ') q++;
-            while (*q && *q != ' ') q++;
-            while (*q == ' ') q++;
-            unsigned long off = hex(q, nullptr);
-            const char *path = strrchr(l, ' ');
-            snprintf(out, n, "%s+%#lx", path ? path + 1 : "?", (unsigned long)(a - lo + off));
+            unsigned long lo2, off;
+            const char *path;
+            size_t plen;
+            parse(l, le, &lo2, &off, &path, &plen);
+            unsigned long foff = a - lo + off;
+            if (!path) {
+                snprintf(out, n, "?+%#lx", foff);
+                return;
+            }
+            // a file: its base is the first line of the same path at offset 0 (an earlier line: the lowest)
+            unsigned long base = 0;
+            bool have = false;
+            if (path[0] == '/') {
+                for (const char *m = buf; *m && !have;) {
+                    const char *me = strchr(m, '\n');
+                    if (!me) me = m + strlen(m);
+                    unsigned long mlo, moff;
+                    const char *mp;
+                    size_t ml;
+                    parse(m, me, &mlo, &moff, &mp, &ml);
+                    if (mp && moff == 0 && ml == plen && !memcmp(mp, path, plen) && mlo <= a) base = mlo, have = true;
+                    m = *me ? me + 1 : me;
+                }
+            }
+            if (have && a - base != foff)
+                snprintf(out, n, "%.*s+%#lx (file offset %#lx)", (int)plen, path, a - base, foff);
+            else
+                snprintf(out, n, "%.*s+%#lx", (int)plen, path, have ? a - base : foff);
             return;
         }
         if (!e) break;

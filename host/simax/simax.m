@@ -76,6 +76,7 @@ void simax_engines_screen_reader(void);
 int simax_engine_view(UIView* v);
 NSArray* simax_engine_elements(UIView* v);
 NSDictionary* simax_unity_type(NSDictionary* req);
+NSDictionary* simax_unity_activate(NSString* oid);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Accessibility bundles. Without them UIKit answers only for its own controls: SpringBoard's icons, SwiftUI views and
@@ -1614,6 +1615,16 @@ static NSDictionary* perform_action(NSDictionary* req) {
 		NSRange hash = [oid rangeOfString:@"#"];
 		if (hash.location != NSNotFound) return @{ @"error": @"web content: no accessibility actions through the DOM (tap it)" };
 		e = find_oid(oid);
+		if (!e && [name isEqualToString:@"activate"]) {
+			// a Unity uGUI control (an engine element, not an accessibility object)
+			NSDictionary* u = simax_unity_activate(oid);
+			if (u[@"error"]) return u;
+			if (u) {
+				NSMutableDictionary* r = [u mutableCopy];
+				r[@"name"] = name;
+				return r;
+			}
+		}
 		if (!e) return @{ @"error": @"element gone" };
 	}
 	BOOL chain = [name isEqualToString:@"escape"] || [name isEqualToString:@"magic_tap"];
@@ -1810,6 +1821,10 @@ static void handle(NSDictionary* req, void (^reply)(NSDictionary*)) {
 		NSString* oid = req[@"oid"];
 		NSRange hash = [oid rangeOfString:@"#"];
 		id e = find_oid(hash.location == NSNotFound ? oid : [oid substringToIndex:hash.location]);
+		if (!e && [op isEqualToString:@"activate"]) {
+			NSDictionary* u = simax_unity_activate(oid);
+			if (u) { reply(u); return; }
+		}
 		if (!e) { reply(@{ @"error": @"element gone" }); return; }
 		BOOL ok = NO;
 		if ([op isEqualToString:@"activate"]) {

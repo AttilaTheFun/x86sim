@@ -21,7 +21,8 @@ Breakpoints (by name, file and line, address), `step` / `next` / `finish`, `bt a
 `memory read`, `image list` / `image lookup` (every image of the dyld cache, read from the process), and stops at
 crashes (`EXC_BAD_ACCESS`, Swift traps as `EXC_BREAKPOINT`) work. Detaching removes the breakpoints and the app runs on.
 The MCP tools `debug_start`, `debug_command` and `debug_stop` keep an lldb session per phone (through the `lldb-dap`
-next to that lldb). `tests/lldb/run.sh <phone>` checks it end to end, on iPhone, iPad, Apple TV, Apple Watch and Vision
+next to that lldb); an attach and each stop answer the stopped thread (and any other with a stop reason) and how many
+others there are, as Xcode's debug bar shows them first (`thread list` / `bt all` give them all). `tests/lldb/run.sh <phone>` checks it end to end, on iPhone, iPad, Apple TV, Apple Watch and Vision
 Pro (it builds the test app for the phone's platform).
 
 Which lldb: the Swift toolchain's (swift.org's, the one `x86sim dev setup` installs, or a distribution's `swift`

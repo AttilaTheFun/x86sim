@@ -1086,26 +1086,49 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
         }
         anyhow::ensure!(!empty, "the pool '{pool}' has no devices: make them with x86sim pool up N --pool {pool}, or start a device of your own (x86sim start NAME / MCP sim_start)");
         if t0.elapsed().as_secs_f64() >= until {
-            let s = status(pool)?;
-            let off = s.members.iter().filter(|m| !m.ready && m.state == "free").count();
-            bail!(
-                "no free device in pool {pool} ({} members: {} leased, {} resetting, {} not booted){}",
-                s.members.len(),
-                s.members.iter().filter(|m| m.state == "leased").count(),
-                s.members.iter().filter(|m| m.state == "resetting").count(),
-                off,
-                if s.members.is_empty() {
-                    format!(": x86sim pool up N --pool {pool}")
-                } else if off > 0 && o.wait_s == 0 {
-                    ": a take that waits (wait_s / --wait) has one booted".to_string()
-                } else {
-                    String::new()
-                }
-            );
+            bail!("{}", none_free(pool, &status(pool)?, o.wait_s, t0.elapsed().as_secs()));
         }
         crate::cancel::check()?;
         std::thread::sleep(Duration::from_secs(2));
     }
+}
+
+/// Why a take got no device: the members' states, who holds the leased ones, and what would give one. A pool never
+/// grows by itself (docs/LIMITS.md "Holders and the queue"): with room on the host, the taker is told how to grow it
+/// or to start a device of its own, rather than only that it waited.
+fn none_free(pool: &str, s: &PoolStatus, wait_s: u64, waited_s: u64) -> String {
+    let off = s.members.iter().filter(|m| !m.ready && m.state == "free").count();
+    let leased: Vec<&MemberStatus> = s.members.iter().filter(|m| m.state == "leased").collect();
+    let mut msg = format!(
+        "no free device in pool {pool} ({} members: {} leased, {} resetting, {} not booted)",
+        s.members.len(),
+        leased.len(),
+        s.members.iter().filter(|m| m.state == "resetting").count(),
+        off
+    );
+    if wait_s > 0 {
+        msg += &format!(" after waiting {waited_s} s in its queue");
+    }
+    if !leased.is_empty() {
+        let held: Vec<String> = leased
+            .iter()
+            .map(|m| format!("{} by {}{}", m.phone, m.holder.as_deref().unwrap_or("?"), if m.parked { " (parked)" } else { " (in use)" }))
+            .collect();
+        msg += &format!("; held: {}", held.join(", "));
+    }
+    if s.members.is_empty() {
+        msg += &format!(": x86sim pool up N --pool {pool}");
+    } else if off > 0 && wait_s == 0 {
+        msg += ": a take that waits (wait_s / --wait) has one booted";
+    } else if s.room_for > 0 {
+        msg += &format!(
+            ". The pool does not grow by itself; the host has room for {} more device{}: grow it (x86sim pool up {} --pool {pool}) or start one of your own (MCP sim_start, x86sim start NAME)",
+            s.room_for,
+            if s.room_for == 1 { "" } else { "s" },
+            s.members.len() + 1
+        );
+    }
+    msg
 }
 
 fn member_of(st: &State, phone: &str) -> Result<String> {
@@ -1536,6 +1559,20 @@ mod tests {
         assert!(!queue::with(|q| q.waiters.values().any(|w| w.pool == line)).unwrap());
         let _ = std::fs::remove_file(dir().join(format!("{pool}.json")));
         let _ = std::fs::remove_file(dir().join(format!("{pool}.lock")));
+    }
+
+    /// a take that waited out its time on a pool whose one member is in use: says it waited, who holds it, and, the
+    /// host having room, how to get a device (unity3 dogfood: "1 leased" alone sent the agent hunting)
+    #[test]
+    fn a_take_that_waited_says_who_holds_and_what_would_help() {
+        let m = MemberStatus { phone: "pool-1".into(), id: "device-a64-pool-1".into(), state: "leased".into(), ready: true, hung: false, phase: "running".into(), memory_mb: 0.0, holder: Some("mcp:42".into()), holder_pid: Some(42), expires_in_ms: None, parked: false, reset: None, note: String::new(), watch: None };
+        let mut s = PoolStatus { pool: "pool".into(), members: vec![m], room_for: 1, ..Default::default() };
+        let e = none_free("pool", &s, 600, 600);
+        assert!(e.starts_with("no free device in pool pool (1 members: 1 leased, 0 resetting, 0 not booted) after waiting 600 s"), "{e}");
+        assert!(e.contains("held: pool-1 by mcp:42 (in use)") && e.contains("x86sim pool up 2 --pool pool") && e.contains("sim_start"), "{e}");
+        s.room_for = 0;
+        let e = none_free("pool", &s, 0, 0);
+        assert!(!e.contains("after waiting") && !e.contains("pool up"), "{e}");
     }
 
     #[test]

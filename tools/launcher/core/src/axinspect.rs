@@ -281,6 +281,8 @@ pub fn action(inst: &Instance, target: Option<&str>, name: &str, arg: Option<&st
     let ok = r["ok"].as_bool() == Some(true);
     let mut did = match (name, ok) {
         ("activate", true) if r["tapped"].as_bool() == Some(true) => format!("activated {what} (accessibilityActivate not handled: a tap in the app at its activation point, as VoiceOver)"),
+        // a game engine's control (simax_unity_activate: a uGUI Selectable's OnSubmit)
+        ("activate", true) if r["by"].is_string() => format!("activated {what} ({}: submitted, as the engine's event system submits it)", r["by"].as_str().unwrap_or("")),
         ("activate", true) => format!("activated {what} (accessibilityActivate)"),
         (_, true) => format!("{name}{} on {what}: handled by {}", arg.map(|a| format!(" {a}")).unwrap_or_default(), r["by"].as_str().unwrap_or("?")),
         (_, false) => format!("{name}{} on {what}: nothing took it (no element or container handles it)", arg.map(|a| format!(" {a}")).unwrap_or_default()),

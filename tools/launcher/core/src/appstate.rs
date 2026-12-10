@@ -409,6 +409,10 @@ pub fn states(inst: &Instance, bundle: Option<&str>) -> Result<AppStates> {
             last_exit: last_exit_in(&log, &b).map(|mut e| {
                 let exe = app.and_then(|a| a["CFBundleExecutable"].as_str()).unwrap_or("");
                 e.reason = line_pid(&e.line).and_then(|p| abort_reason(inst, exe, Some(p), Duration::ZERO));
+                // a SIGKILL the kernel's OOM killer gave this app (its process name, at most 15 characters)
+                if e.reason.is_none() && e.how == "SIGKILL" && !exe.is_empty() {
+                    e.reason = crate::oom::note(&inst.state_dir, true).filter(|n| n.split("killed its ").nth(1).and_then(|t| t.split(" (pid").next()).is_some_and(|t| !t.is_empty() && exe.starts_with(t)));
+                }
                 e
             }),
             bundle_id: b,

@@ -93,7 +93,8 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
   set-value TARGET [VALUE]
                        set a slider / switch / stepper / segmented control / picker wheel / date picker / adjustable
                        to VALUE as a touch would (the app hears it); no VALUE: the control and the values it takes
-  key NAME|COMBO       return tab escape delete up down ... or cmd+a, shift+tab (a number: a HID usage)
+  key NAME|COMBO       return tab escape delete up down ... or cmd+a, shift+tab (a number: a HID usage); --ms N
+                       holds it N ms, --down holds it until key NAME --up
   scroll up|down|left|right [SCREENS] [--at TARGET] | scroll-to TARGET [--dir D] | swipe up|down|left|right|home|back
   wait-for TARGET [--gone] [--timeout S] [--value V ...]
                        until it shows (or goes); wakes on new frames; with expect's conditions: until they hold
