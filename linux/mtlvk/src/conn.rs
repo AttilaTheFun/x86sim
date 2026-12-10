@@ -1410,7 +1410,7 @@ impl State {
                     }
                     dump_targets.clear();
                 }
-                C_CS_PIPELINE..=C_CS_USE | C_CS_BUFFER_OFFSET | C_CS_DISPATCH_INDIRECT => {
+                C_CS_PIPELINE..=C_CS_USE | C_CS_BUFFER_OFFSET | C_CS_DISPATCH_INDIRECT | C_CS_IMAGEBLOCK => {
                     if dump_dir.is_some() && std::env::var_os("MTLVK_DUMP_IDS").is_none() && std::env::var_os("MTLVK_DUMP_RESOLVES").is_none() {
                         self.dump_compute_command(id, kind, body, &mut dump_targets);
                     }
@@ -1695,6 +1695,10 @@ impl State {
             C_CS_TGMEM => {
                 let (len, index) = (c.u32(), c.u32());
                 enc.set_threadgroup_memory_length(len, index).map_err(e)?;
+            }
+            C_CS_IMAGEBLOCK => {
+                let (width, height) = (c.u32(), c.u32());
+                enc.set_imageblock_size(width, height).map_err(e)?;
             }
             C_CS_DISPATCH => {
                 let (k, _) = (c.u32(), c.u32());

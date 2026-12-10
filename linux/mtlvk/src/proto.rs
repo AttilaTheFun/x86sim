@@ -52,6 +52,8 @@ pub const C_CS_USE: u32 = 19;
 pub const C_CS_END: u32 = 20;
 pub const C_CS_BUFFER_OFFSET: u32 = 21;
 pub const C_CS_DISPATCH_INDIRECT: u32 = 22;
+/// agent-sim: setImageblockWidth:height: {u32 width, u32 height} (1 by 1 until set, as the encoder starts)
+pub const C_CS_IMAGEBLOCK: u32 = 23;
 pub const C_RE_PIPELINE: u32 = 30;
 pub const C_RE_BUFFER: u32 = 31;
 pub const C_RE_BYTES: u32 = 32;
