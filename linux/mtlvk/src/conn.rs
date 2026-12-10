@@ -1057,8 +1057,11 @@ impl State {
                 None => {
                     let mut d2 = desc.clone();
                     d2.storage_mode = StorageMode::Private;
+                    // (another texture over the same surface shares this one, and may read where this one only draws:
+                    // an app's drawable is a render target alone, and the compositor's texture over it is sampled)
+                    d2.usage = desc.usage | TextureUsage::SHADER_READ;
                     let (w, h) = (desc.width, desc.height);
-                    self.indexed(id, desc.pixel_format, desc.usage, |s, i| {
+                    self.indexed(id, desc.pixel_format, d2.usage, |s, i| {
                         let v = s.device.new_texture(&d2, i).map_err(err("new_texture"))?;
                         let layout = BufferLayout { offset, bytes_per_row: bpr, bytes_per_image: bpr * h as u64 };
                         s.helper_blit(|e| e.copy_from_buffer(&b, layout, [w, h, 1], &v, place(0, 0, [0; 3])))?;
