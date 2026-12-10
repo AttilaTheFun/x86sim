@@ -2654,8 +2654,19 @@ pub fn launch_env(inst: &Instance, bundle: &str, args: &[String], env: &[(String
 
 pub fn terminate(inst: &Instance, bundle: &str, after: After) -> Result<Outcome> {
     let before = last(inst);
-    let a = crate::apps::terminate(inst, bundle)?;
+    let a = match crate::apps::terminate(inst, bundle) {
+        Ok(a) => a,
+        // simctl's answer for an app that does not run (as Apple's: domain NSPOSIXErrorDomain, code 3, 6 lines): the
+        // state asked for holds, so one line, not an error
+        Err(e) if not_running(&format!("{e:#}")) => return Ok(outcome(inst, format!("{bundle} was not running (nothing to terminate)"), before, after)),
+        Err(e) => return Err(e),
+    };
     Ok(outcome(inst, format!("terminated {bundle}: {a}"), before, after))
+}
+
+/// simctl terminate's failure for an app with no process
+fn not_running(err: &str) -> bool {
+    err.contains("found nothing to terminate") || (err.contains("NSPOSIXErrorDomain, code=3") && err.contains("terminate"))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -2860,6 +2871,13 @@ mod tests {
 
     fn el(r: &str, pid: u32, oid: &str, role: &str, label: &str, y: f64) -> El {
         El { r: r.into(), pid, oid: oid.into(), role: role.into(), label: Some(label.into()), app: "a".into(), layer: "app".into(), frame: [0.0, y, 100.0, 40.0], enabled: true, ..Default::default() }
+    }
+
+    #[test]
+    fn terminate_of_an_app_not_running() {
+        let e = "terminate com.x: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):\nSimulator device failed to terminate com.x.\nfound nothing to terminate";
+        assert!(not_running(e));
+        assert!(!not_running("terminate com.x: the device did not answer"));
     }
 
     /// key's action and hold_ms: a press held for a while, or down / up alone (games that poll the keyboard)

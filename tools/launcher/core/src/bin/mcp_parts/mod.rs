@@ -161,7 +161,7 @@ fn tools() -> Value {
             "settle": {"type": "boolean", "description": "wait for the screen to stand still first (default: only right after an action)"}}}},
         {"name": "open_url", "description": "Open a URL (web page in Safari, deep link, prefs:/settings link) as simctl openurl, and answer with the screen.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "url": {"type": "string"}, "after": after}, "required": ["url"]}},
-        {"name": "app_terminate", "description": "Stop a running app by bundle id (simctl terminate) and answer with the screen.",
+        {"name": "app_terminate", "description": "Stop a running app by bundle id (simctl terminate) and answer with the screen; an app that is not running is said so in a line (not an error).",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "after": after}, "required": ["bundle_id"]}},
         {"name": "aot_status", "description": "Pre-translated code of a device's iOS version: parts up to date / stale (with reasons) / missing, the translator's codegen version, and the image's size with the room it leaves each process for its own code (room_low: under 256 MB).",
          "inputSchema": {"type": "object", "properties": {"phone": phone}}}
