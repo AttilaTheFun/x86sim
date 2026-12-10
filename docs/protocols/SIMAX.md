@@ -241,7 +241,14 @@ exports (`il2cpp_*`), on the main thread, where Unity's player loop runs:
   not part of a control. `enabled` false when `IsInteractable()` is false. The frame is the `RectTransform`'s world
   corners through its root canvas: a screen space overlay canvas draws in screen pixels; a camera or world space one
   goes through its camera (`WorldToScreenPoint`; world space without one: `Camera.main`). Unity's screen pixels (origin
-  bottom left, `Screen.width` / `height`) are scaled to the `UnityView`'s points.
+  bottom left, `Screen.width` / `height`) are scaled to the `UnityView`'s points. Getters a build stripped are read
+  another way: `GetComponentInParent` / `GetComponentsInParent` / `GetComponentInChildren` by walking the transform
+  (`GetComponents`), `Canvas.rootCanvas` / `renderMode` / `worldCamera` through the engine's native call by name
+  (`il2cpp_resolve_icall`), and else the mode from the root canvas's corners (an overlay canvas spans the screen's
+  pixels) and the camera `Camera.main` (Red Runner, a Screen Space - Camera game, had every button at the bottom-left
+  corner without this).
+- Left out: an element no one sees: faded out by its `CanvasGroup`s (alpha 0, multiplied up to one that ignores its
+  parents' groups), under a disabled `Canvas`, or wholly off the screen (closed panels that stay active).
 - UI Toolkit: each `UIDocument`'s visual tree: `Button`, `Toggle`, `Slider` / `SliderInt`, `TextField`, `Label`, their
   `worldBound` from the panel to the screen through `RuntimePanelUtils.ScreenToPanel`. A control's insides are part of
   it.
@@ -256,6 +263,11 @@ exports (`il2cpp_*`), on the main thread, where Unity's player loop runs:
   `Scene.GetRootGameObjects`, `GetComponents`).
 - `key` is `unity:<instance id>` (`GetInstanceID`: the object's for its life), `uitk:<document id>/<child indexes>` for
   UI Toolkit; `oid` is the component (the game object for a node).
+
+`activate` (`ax_action`) of a uGUI control (its `oid` is not an accessibility object): the control is found again
+among the active `Selectable`s by its address (compared, never dereferenced) and submitted as the EventSystem submits
+it (`ISubmitHandler.OnSubmit`: a `Button`'s `onClick`, a `Toggle` toggles); a game whose UI input module takes no
+touches (Chop Chop: gamepad and keyboard bindings only) is driven this way. Not interactable: `ok` false with a note.
 
 `type` goes to Unity first: a focused `InputField` / `TMP_InputField` gets the text through its `text` setter (which
 fires `onValueChanged`; `clear` replaces, else it appends), the field's `TouchScreenKeyboard`, when it has one up, the
